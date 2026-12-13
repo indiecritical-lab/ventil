@@ -151,7 +151,7 @@ Ventil suggests a classification for each transaction (income, expense or exclud
 - Encryption does not protect against a compromised server: whoever controls the machine can read the data.
 - What is up to you: HTTPS and the `Strict-Transport-Security` header on the reverse proxy, not publishing port 3000 directly on the internet, a long password, and keeping Ventil and the host up to date. To go further, keep Ventil behind a VPN or an authenticated access (Tailscale, Authelia, Cloudflare Access…).
 
-The project's security practices are checked continuously: CodeQL and OpenSSF Scorecard on every change, Dependabot for dependencies, and the OpenSSF Best Practices badge above.
+The project's security practices are checked continuously: CodeQL and OpenSSF Scorecard on every change, Dependabot for dependencies, and the OpenSSF Best Practices badge above. Each release publishes a Docker image with a signed provenance, and a source archive with its SLSA level 3 provenance (`.intoto.jsonl` file), which you can check with `slsa-verifier verify-artifact ventil-X.Y.Z.tar.gz --provenance-path ventil-X.Y.Z.tar.gz.intoto.jsonl --source-uri github.com/indiecritical-lab/ventil`.
 
 If you find a vulnerability, report it privately with the *Report a vulnerability* button in the Security tab (see [SECURITY.md](SECURITY.md)), never in a public issue.
 

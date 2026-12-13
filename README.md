@@ -162,7 +162,7 @@ Ventil propose un classement pour chaque transaction (recette, charge ou exclue)
 - Le chiffrement ne protège pas d'un serveur compromis : quelqu'un qui contrôle la machine lit les données.
 - Ce qui dépend de vous : le HTTPS et l'en-tête `Strict-Transport-Security` sur le reverse proxy, ne pas publier le port 3000 directement sur internet, un mot de passe long, et la mise à jour régulière de Ventil et de l'hôte. Pour aller plus loin, gardez Ventil derrière un VPN ou un accès authentifié (Tailscale, Authelia, Cloudflare Access…).
 
-Les pratiques de sécurité du projet sont vérifiées en continu : CodeQL et OpenSSF Scorecard à chaque modification, Dependabot pour les dépendances, et le badge OpenSSF Best Practices ci-dessus.
+Les pratiques de sécurité du projet sont vérifiées en continu : CodeQL et OpenSSF Scorecard à chaque modification, Dependabot pour les dépendances, et le badge OpenSSF Best Practices ci-dessus. Chaque version publie une image Docker avec une provenance signée, et une archive des sources avec sa provenance SLSA niveau 3 (fichier `.intoto.jsonl`), vérifiable avec `slsa-verifier verify-artifact ventil-X.Y.Z.tar.gz --provenance-path ventil-X.Y.Z.tar.gz.intoto.jsonl --source-uri github.com/indiecritical-lab/ventil`.
 
 Si vous trouvez une faille, signalez-la en privé avec le bouton *Report a vulnerability* de l'onglet Security (voir [SECURITY.md](SECURITY.md)), jamais dans une issue publique.
 

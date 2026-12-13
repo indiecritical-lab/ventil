@@ -54,9 +54,9 @@ export type Palette = ReturnType<typeof palette>;
 /** Characters Helvetica (WinAnsi) cannot draw, replaced. */
 export function clean(s: string): string {
   return s
-    .replace(/[   ]/g, " ")
+    .replace(/[\u00a0\u202f\u2009]/g, " ")
     .replace(/[−‐‑]/g, "-")
-    .replace(/[^\x20-\x7e -ÿ€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ]/g, "?");
+    .replace(/[^\x20-\x7e\u00a0-\u00ff€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ]/g, "?");
 }
 
 export function money(n: number, lang: Lang): string {

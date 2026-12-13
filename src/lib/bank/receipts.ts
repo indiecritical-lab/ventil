@@ -57,6 +57,15 @@ const fileOf = (dir: string, id: string) => path.join(/*turbopackIgnore: true*/ 
 const indexPath = (dir: string, year: number, month: number) =>
   path.join(/*turbopackIgnore: true*/ dir, `index-${year}-${String(month).padStart(2, "0")}.json`);
 
+/** A kept file's bytes, or null when it is not there. */
+function readBytes(file: string): Uint8Array | null {
+  try {
+    return new Uint8Array(fs.readFileSync(/*turbopackIgnore: true*/ file));
+  } catch {
+    return null;
+  }
+}
+
 function readJson<T>(file: string): T | null {
   try {
     return JSON.parse(fs.readFileSync(/*turbopackIgnore: true*/ file, "utf8")) as T;
@@ -154,16 +163,19 @@ export async function monthReceipts(
     for (const id of ids) {
       const file = fileOf(dir, id);
       const metaFile = `${file}.json`;
-      if (!fs.existsSync(/*turbopackIgnore: true*/ file) && links[id]) {
-        const bytes = await download(links[id].url);
-        if (bytes) {
-          fs.writeFileSync(/*turbopackIgnore: true*/ file, bytes);
+      // Read what is kept; download only what is missing (no exists-then-read check).
+      let bytes = readBytes(file);
+      if (!bytes && links[id]) {
+        const fetched = await download(links[id].url);
+        if (fetched) {
+          fs.writeFileSync(/*turbopackIgnore: true*/ file, fetched);
           fs.writeFileSync(/*turbopackIgnore: true*/ metaFile, JSON.stringify({ name: links[id].name, type: links[id].type }));
+          bytes = fetched;
         }
       }
-      if (fs.existsSync(/*turbopackIgnore: true*/ file)) {
+      if (bytes) {
         const meta = readJson<Meta>(metaFile) ?? index?.meta[id] ?? tx.receipts?.find((r) => r.id === id) ?? { name: id, type: "" };
-        files.push({ id, name: meta.name, type: meta.type, bytes: new Uint8Array(fs.readFileSync(/*turbopackIgnore: true*/ file)) });
+        files.push({ id, name: meta.name, type: meta.type, bytes });
       } else failed++;
     }
     const knownLine = known(tx) !== undefined;

@@ -28,25 +28,31 @@ let cache: { file: string; mtimeMs: number; size: number; state: SessionState } 
 /** The current state, read again only when the file changed. */
 function sessionState(): SessionState {
   const file = stateFile();
-  let st: fs.Stats;
+  // Stat and read through one descriptor, so the state read is the one the cache key describes.
+  let fd: number;
   try {
-    st = fs.statSync(/*turbopackIgnore: true*/ file);
+    fd = fs.openSync(/*turbopackIgnore: true*/ file, "r");
   } catch {
     return EMPTY;
   }
-  if (cache && cache.file === file && cache.mtimeMs === st.mtimeMs && cache.size === st.size) return cache.state;
-  let state = EMPTY;
   try {
-    const raw = JSON.parse(fs.readFileSync(/*turbopackIgnore: true*/ file, "utf8")) as Partial<SessionState>;
-    state = {
-      notBefore: Number.isFinite(raw.notBefore) ? Number(raw.notBefore) : 0,
-      revoked: raw.revoked && typeof raw.revoked === "object" ? raw.revoked : {},
-    };
-  } catch {
-    // A damaged file must not lock the owner out: treat it as empty.
+    const st = fs.fstatSync(fd);
+    if (cache && cache.file === file && cache.mtimeMs === st.mtimeMs && cache.size === st.size) return cache.state;
+    let state = EMPTY;
+    try {
+      const raw = JSON.parse(fs.readFileSync(fd, "utf8")) as Partial<SessionState>;
+      state = {
+        notBefore: Number.isFinite(raw.notBefore) ? Number(raw.notBefore) : 0,
+        revoked: raw.revoked && typeof raw.revoked === "object" ? raw.revoked : {},
+      };
+    } catch {
+      // A damaged file must not lock the owner out: treat it as empty.
+    }
+    cache = { file, mtimeMs: st.mtimeMs, size: st.size, state };
+    return state;
+  } finally {
+    fs.closeSync(fd);
   }
-  cache = { file, mtimeMs: st.mtimeMs, size: st.size, state };
-  return state;
 }
 
 function save(state: SessionState) {

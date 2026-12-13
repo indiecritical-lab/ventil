@@ -7,15 +7,16 @@ on:
   pull_request_target:
     types: [opened]
 
-permissions:
-  issues: write
-  pull-requests: write
+permissions: {}
 
 jobs:
   greet:
     runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      pull-requests: write
     steps:
-      - uses: actions/first-interaction@v3
+      - uses: actions/first-interaction@1c4688942c71f71d4f5502a26ea67c331730fa4d # v3.1.0
         with:
           issue_message: |
             Merci pour ce premier ticket ! Il sera lu dès que possible. Si ce n'est pas déjà fait, vérifiez qu'il ne contient aucune donnée réelle (chiffres, IBAN, clés).

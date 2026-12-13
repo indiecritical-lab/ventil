@@ -13,7 +13,7 @@ Il convient aux gérants majoritaires de SARL, aux associés uniques d'EURL, aux
 
 ## Pourquoi
 
-Je voulais savoir, chaque mois et à partir de ce que mes factures avaient vraiment rapporté, combien mettre de côté : TVA, URSSAF, IS, en tenant compte des charges, de ma rémunération et de mon compte courant d'associé. Je n'ai trouvé aucun service ni simulateur qui le fasse. Je voulais aussi, chaque mois, un PDF à classer avec ma comptabilité qui montre d'un coup d'œil la santé de la société : chiffres du mois, réserves, trésorerie, compte courant. Le détail des transactions et les justificatifs, un export Qonto le donne déjà ; ce qui manquait, c'était cette vue d'ensemble. J'ai donc écrit Ventil.
+Je voulais savoir, chaque mois et à partir de ce que mes factures avaient vraiment rapporté, combien mettre de côté : TVA, URSSAF, IS, en tenant compte des charges, de ma rémunération et de mon compte courant d'associé. Je n'ai trouvé aucun service ni simulateur qui le fasse. Je voulais aussi, chaque mois, un PDF à classer avec ma comptabilité qui montre d'un coup d'œil la santé de la société : chiffres du mois, réserves, trésorerie, compte courant. Le détail des transactions et les justificatifs, un export Qonto le donne déjà ; ce qui manquait, c'était cette vue d'ensemble. J'ai donc mis en place Ventil.
 
 ## Aperçu
 

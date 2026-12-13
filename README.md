@@ -2,6 +2,13 @@
 
 <h1 align="center">Ventil</h1>
 
+<p align="center">
+  <a href="https://github.com/indiecritical-lab/ventil/actions/workflows/ci.yml"><img src="https://github.com/indiecritical-lab/ventil/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://www.bestpractices.dev/projects/18092"><img src="https://www.bestpractices.dev/projects/18092/badge" alt="OpenSSF Best Practices"></a>
+  <a href="https://scorecard.dev/viewer/?uri=github.com/indiecritical-lab/ventil"><img src="https://api.scorecard.dev/projects/github.com/indiecritical-lab/ventil/badge" alt="OpenSSF Scorecard"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-AGPL--3.0-blue" alt="Licence AGPL-3.0"></a>
+</p>
+
 Ventil est un petit outil que j'ai écrit pour gérer la trésorerie de mes sociétés. Chaque mois, il me dit combien mettre de côté pour la TVA, l'URSSAF et l'IS + CFE, et ce qu'il me reste vraiment et tourne sur mon serveur.
 
 Il convient aux gérants majoritaires de SARL, aux associés uniques d'EURL, aux présidents de SAS/SASU et aux gérants de SCI. L'interface est en français, avec une version anglaise.

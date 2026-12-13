@@ -1,0 +1,26 @@
+name: Idée ou amélioration
+description: Proposer une fonctionnalité ou un changement.
+labels: [enhancement, needs-triage]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Le besoin
+      description: Le problème que vous rencontrez aujourd'hui, et votre situation (statut de la société, banque…).
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Ce que vous proposez
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Source de la règle
+      description: Pour une règle fiscale ou sociale, le lien vers la source officielle (BOFiP, urssaf.fr, service-public.fr, Légifrance…).
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives envisagées

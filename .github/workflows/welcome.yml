@@ -1,0 +1,27 @@
+name: Welcome
+
+# Thanks people on their first issue and first pull request.
+on:
+  issues:
+    types: [opened]
+  pull_request_target:
+    types: [opened]
+
+permissions:
+  issues: write
+  pull-requests: write
+
+jobs:
+  greet:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/first-interaction@v3
+        with:
+          issue_message: |
+            Merci pour ce premier ticket ! Il sera lu dès que possible. Si ce n'est pas déjà fait, vérifiez qu'il ne contient aucune donnée réelle (chiffres, IBAN, clés).
+
+            *Thanks for your first issue! Please make sure it holds no real data (figures, IBANs, keys).*
+          pr_message: |
+            Merci pour cette première contribution ! Le guide [CONTRIBUTING.md](../blob/main/CONTRIBUTING.md) liste les vérifications que la CI va lancer.
+
+            *Thanks for your first pull request! [CONTRIBUTING.md](../blob/main/CONTRIBUTING.md) lists the checks CI will run.*

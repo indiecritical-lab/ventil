@@ -1,0 +1,17 @@
+# Sections of the release notes GitHub generates for each tag.
+changelog:
+  exclude:
+    labels: [ignore-for-release]
+  categories:
+    - title: Nouveautés
+      labels: [enhancement]
+    - title: Corrections
+      labels: [bug]
+    - title: Sécurité
+      labels: [security]
+    - title: Documentation
+      labels: [documentation]
+    - title: Dépendances
+      labels: [dependencies]
+    - title: Autres changements
+      labels: ["*"]

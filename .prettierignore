@@ -1,0 +1,11 @@
+.next/
+node_modules/
+data/
+coverage/
+package-lock.json
+LICENSE
+docs/screenshots/
+public/
+*.png
+*.svg
+*.md

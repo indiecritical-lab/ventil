@@ -1,0 +1,37 @@
+services:
+  ventil:
+    build: .
+    # Always build from this checkout, never pull an image named "ventil".
+    pull_policy: build
+    container_name: ventil
+    restart: unless-stopped
+    ports:
+      - "${VENTIL_PORT:-3000}:3000"
+    environment:
+      APP_PASSWORD: ${APP_PASSWORD:?Set APP_PASSWORD (see .env.example)}
+      SESSION_SECRET: ${SESSION_SECRET:-}
+      COOKIE_SECURE: ${COOKIE_SECURE:-}
+      VENTIL_ENCRYPTION_KEY: ${VENTIL_ENCRYPTION_KEY:-}
+      BACKUP_KEEP: ${BACKUP_KEEP:-30}
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
+      DATABASE_PATH: /app/data/ventil.db
+    volumes:
+      - ${VENTIL_DATA_DIR:-./data}:/app/data
+    # Hardening: the image's files can't be changed, the server runs without any Linux capability
+    # (the start-up script keeps only what it needs to give the data folder to PUID:PGID), and
+    # nothing in the container can gain privileges.
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /app/.next/cache:uid=${PUID:-1000},gid=${PGID:-1000}
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID

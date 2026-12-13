@@ -1,0 +1,51 @@
+name: Bug
+description: Quelque chose ne marche pas, ou un montant semble faux.
+labels: [bug, needs-triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Merci de prendre le temps de signaler ce bug. **N'indiquez aucune donnée réelle** (chiffres de votre société, IBAN, clés) : remplacez-les par des valeurs fictives qui reproduisent le problème.
+  - type: textarea
+    id: what
+    attributes:
+      label: Ce qui se passe
+      description: Ce que vous voyez, et ce que vous attendiez à la place.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Pour reproduire
+      description: Les étapes, avec des valeurs fictives (statut de la société, montants saisis, paramètres utiles).
+      placeholder: |
+        1. SARL à l'IS, taux URSSAF 45 %
+        2. Saisir 10 000 € HT de chiffre d'affaires…
+        3. …
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Le tag de l'image Docker ou le commit.
+      placeholder: v1.0.0
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: Installation
+      options:
+        - Docker Compose
+        - Image ghcr.io
+        - Depuis les sources (npm)
+        - Autre
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Journaux ou captures
+      description: Sortie de `docker compose logs ventil`, erreurs de la console du navigateur, captures (données fictives).
+      render: text

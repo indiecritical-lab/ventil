@@ -1,7 +1,7 @@
 name: Scorecard
 
 # OpenSSF Scorecard: a weekly score of the project's security practices, shown in the Security tab
-# and on https://scorecard.dev. It only works on a public repository: while private, the job stops at the first step.
+# and on https://scorecard.dev. Publishing the results only allows the steps below (no run: steps).
 on:
   push:
     branches: [main]
@@ -18,21 +18,14 @@ jobs:
       security-events: write
       id-token: write
     steps:
-      - id: visibility
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: echo "private=$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" >> "$GITHUB_OUTPUT"
-      - if: steps.visibility.outputs.private == 'false'
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - if: steps.visibility.outputs.private == 'false'
-        uses: ossf/scorecard-action@23f22cd43608bae7a1f1fa2603d7314dee9538a5 # v2.6.0
+      - uses: ossf/scorecard-action@23f22cd43608bae7a1f1fa2603d7314dee9538a5 # v2.6.0
         with:
           results_file: results.sarif
           results_format: sarif
           publish_results: true
-      - if: steps.visibility.outputs.private == 'false'
-        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+      - uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           sarif_file: results.sarif

@@ -13,7 +13,7 @@ Ventil est un petit outil que j'ai écrit pour gérer la trésorerie de mes soci
 
 Il convient aux gérants majoritaires de SARL, aux associés uniques d'EURL, aux présidents de SAS/SASU et aux gérants de SCI. L'interface est en français, avec une version anglaise.
 
-> *English: Ventil is a self-hosted monthly cash allocation tool for French company owners. The interface has an English version; this documentation is in French.*
+> *English: Ventil is a self-hosted monthly cash allocation tool for French company owners. **[Read this documentation in English](README.en.md).***
 
 > [!WARNING]
 > **Ventil donne des estimations, pas un conseil comptable ou fiscal.** Les règles sont simplifiées (voir [docs/MATH.md](docs/MATH.md)) et peuvent être fausses dans votre cas. Vérifiez les montants avec votre expert-comptable.
@@ -72,7 +72,7 @@ Le relevé mensuel en PDF, page par page :
 ## Installation avec Docker
 
 ```bash
-git clone <ce dépôt> ventil
+git clone https://github.com/indiecritical-lab/ventil.git
 cd ventil
 cp .env.example .env
 # Remplacez les trois secrets d'exemple (APP_PASSWORD, SESSION_SECRET, VENTIL_ENCRYPTION_KEY) ; pour les deux clés : openssl rand -hex 32
@@ -80,6 +80,8 @@ docker compose up -d --build
 ```
 
 Ensuite, ouvrez http://localhost:3000 et connectez-vous.
+
+Chaque version est aussi publiée en image prête à l'emploi pour amd64 et arm64 : `ghcr.io/indiecritical-lab/ventil:1`. Pour l'utiliser, remplacez les lignes `build: .` et `pull_policy: build` de `docker-compose.yml` par `image: ghcr.io/indiecritical-lab/ventil:1`.
 
 Toutes les données sont dans le dossier `./data` : la base `ventil.db`, les copies quotidiennes dans `backups/`, les justificatifs Qonto dans `receipts/`, et `.ventil-key` si vous n'avez pas défini de clé. C'est ce dossier qu'il faut sauvegarder.
 
@@ -160,7 +162,9 @@ Ventil propose un classement pour chaque transaction (recette, charge ou exclue)
 - Le chiffrement ne protège pas d'un serveur compromis : quelqu'un qui contrôle la machine lit les données.
 - Ce qui dépend de vous : le HTTPS et l'en-tête `Strict-Transport-Security` sur le reverse proxy, ne pas publier le port 3000 directement sur internet, un mot de passe long, et la mise à jour régulière de Ventil et de l'hôte. Pour aller plus loin, gardez Ventil derrière un VPN ou un accès authentifié (Tailscale, Authelia, Cloudflare Access…).
 
-Si vous trouvez une faille, ouvrez une issue sans les détails et demandez-moi un contact privé.
+Les pratiques de sécurité du projet sont vérifiées en continu : CodeQL et OpenSSF Scorecard à chaque modification, Dependabot pour les dépendances, et le badge OpenSSF Best Practices ci-dessus.
+
+Si vous trouvez une faille, signalez-la en privé avec le bouton *Report a vulnerability* de l'onglet Security (voir [SECURITY.md](SECURITY.md)), jamais dans une issue publique.
 
 ## Sauvegardes et restauration
 

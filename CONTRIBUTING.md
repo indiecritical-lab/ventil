@@ -14,7 +14,7 @@ Merci de votre intérêt ! Ventil est un petit projet maintenu sur le temps libr
 
 ## Installer le projet
 
-Node.js 22 et npm.
+Node.js 26 (ou 22 et plus) et npm.
 
 ```bash
 npm ci

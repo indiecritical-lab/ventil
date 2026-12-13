@@ -6,6 +6,13 @@ updates:
       interval: weekly
     open-pull-requests-limit: 5
     labels: [dependencies]
+    ignore:
+      # TypeScript 7 (the native compiler) breaks the Next.js build for now: revisit when Next supports it.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+      # Type definitions follow the Node.js version the image runs, not the latest one.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     groups:
       minor-and-patch:
         update-types: [minor, patch]

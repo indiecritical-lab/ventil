@@ -83,7 +83,7 @@ git pull
 docker compose up -d --build
 ```
 
-L'image se construit sur place (Node 22). Le conteneur démarre en root le temps de donner le dossier de données à `PUID:PGID`, puis lance le serveur sous cet utilisateur.
+L'image se construit sur place (Node 26). Le conteneur démarre en root le temps de donner le dossier de données à `PUID:PGID`, puis lance le serveur sous cet utilisateur.
 
 ## Configuration
 

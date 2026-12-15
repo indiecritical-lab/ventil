@@ -431,6 +431,18 @@ describe("markOwnTransfers", () => {
     expect(classify(list[0]).kind).toBe("urssaf");
   });
 
+  it("does the same for any pocket: IS & CFE, TVA", () => {
+    const list = [
+      main({ id: "is", side: "debit", amount: 76.83, counterparty: "IS & CFE", date: "2026-12-02" }),
+      tx({ id: "is-in", side: "credit", amount: 76.83, counterparty: "Compte principal", account: "IS & CFE", date: "2026-12-02" }),
+      main({ id: "tva", side: "debit", amount: 1200, counterparty: "TVA", date: "2026-12-02" }),
+      tx({ id: "tva-in", side: "credit", amount: 1200, counterparty: "Compte principal", account: "TVA", date: "2026-12-03" }),
+    ];
+    const marked = markOwnTransfers(list);
+    expect(marked.every((t) => t.ownAccount)).toBe(true);
+    expect(marked.map((t) => classify(t).kind)).toEqual(["internal", "internal", "internal", "internal"]);
+  });
+
   it("leaves a real URSSAF debit alone when no pocket line matches it", () => {
     const list = [
       main({ id: "dd", side: "debit", amount: 610, counterparty: "URSSAF", date: "2026-12-05", method: "direct_debit" }),

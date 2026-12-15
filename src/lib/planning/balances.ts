@@ -11,7 +11,7 @@ export const POCKETS: Pocket[] = ["tva", "urssaf", "isCfe"];
 export type PlanRow = Pick<
   HistoryRow,
   "year" | "month" | "tvaPocket" | "urssafPocket" | "isCfePocket" | "urssafDebitPaid" | "tvaPaid" | "isCfePaid"
->;
+> & { input?: { paidFromMain?: Partial<PocketAmounts> } };
 
 export interface PocketBalance {
   opening: number;
@@ -19,13 +19,18 @@ export interface PocketBalance {
   provisioned: number;
   /** Sum of what was paid out of the pocket (TVA, URSSAF debits, IS/CFE) in all saved months. */
   paid: number;
+  /** Payments of this pocket's kind that the main account made itself: left out of `paid`. Set when above 0. */
+  fromMain?: number;
   /** opening + provisioned - paid: what the sub-account should hold once every saved month's transfer is made. */
   expected: number;
 }
 
 export const provisionOf = (r: PlanRow, p: Pocket) =>
   p === "tva" ? Math.max(0, r.tvaPocket) : p === "urssaf" ? r.urssafPocket : r.isCfePocket;
-const paidOf = (r: PlanRow, p: Pocket) => (p === "tva" ? (r.tvaPaid ?? 0) : p === "urssaf" ? r.urssafDebitPaid : (r.isCfePaid ?? 0));
+const paidAllOf = (r: PlanRow, p: Pocket) =>
+  toCents(p === "tva" ? (r.tvaPaid ?? 0) : p === "urssaf" ? r.urssafDebitPaid : (r.isCfePaid ?? 0));
+/** Of a payment, the part the main account made (never more than the payment). */
+const fromMainOf = (r: PlanRow, p: Pocket) => Math.min(paidAllOf(r, p), toCents(r.input?.paidFromMain?.[p] ?? 0));
 
 /**
  * Expected balance of each pocket after the saved months (up to and including `upTo` when given).
@@ -37,9 +42,17 @@ export function pocketBalances(rows: PlanRow[], opening: PocketAmounts, upTo?: Y
   const out = {} as Record<Pocket, PocketBalance>;
   for (const p of POCKETS) {
     const prov = kept.reduce((s, r) => s + toCents(provisionOf(r, p)), 0);
-    const paid = kept.reduce((s, r) => s + toCents(paidOf(r, p)), 0);
+    // A tax paid straight from the main account did not come out of the pocket.
+    const main = kept.reduce((s, r) => s + fromMainOf(r, p), 0);
+    const paid = kept.reduce((s, r) => s + paidAllOf(r, p), 0) - main;
     const open = toCents(opening[p] ?? 0);
-    out[p] = { opening: toEuros(open), provisioned: toEuros(prov), paid: toEuros(paid), expected: toEuros(open + prov - paid) };
+    out[p] = {
+      opening: toEuros(open),
+      provisioned: toEuros(prov),
+      paid: toEuros(paid),
+      expected: toEuros(open + prov - paid),
+      ...(main > 0 ? { fromMain: toEuros(main) } : {}),
+    };
   }
   return out;
 }
@@ -124,8 +137,15 @@ export function sharePreset(share: Settings["pocketShare"] | undefined): SharePr
 
 /** Several pocket balances added up (pockets sharing one sub-account). */
 export function sumBalances(list: PocketBalance[]): PocketBalance {
-  const add = (k: keyof PocketBalance) => toEuros(list.reduce((s, b) => s + toCents(b[k]), 0));
-  return { opening: add("opening"), provisioned: add("provisioned"), paid: add("paid"), expected: add("expected") };
+  const add = (k: keyof PocketBalance) => toEuros(list.reduce((s, b) => s + toCents(b[k] ?? 0), 0));
+  const fromMain = add("fromMain");
+  return {
+    opening: add("opening"),
+    provisioned: add("provisioned"),
+    paid: add("paid"),
+    expected: add("expected"),
+    ...(fromMain > 0 ? { fromMain } : {}),
+  };
 }
 
 export interface MainBalance {
@@ -271,7 +291,10 @@ export function simulateMonth(input: MonthInput, settings: Settings, earlier: Ea
     isCfePaid: r.isCfePaid,
     spendable: r.spendable,
     totalPockets: r.totalPockets,
-    input: input.mainToPockets === undefined ? {} : { mainToPockets: input.mainToPockets },
+    input: {
+      ...(input.mainToPockets === undefined ? {} : { mainToPockets: input.mainToPockets }),
+      ...(input.paidFromMain ? { paidFromMain: input.paidFromMain } : {}),
+    },
   };
 }
 

@@ -51,6 +51,7 @@ CREATE TABLE IF NOT EXISTS entries (
   skip_urssaf        INTEGER NOT NULL DEFAULT 0,
   skip_is            INTEGER NOT NULL DEFAULT 0,
   main_to_pockets    REAL,
+  paid_from_main_json TEXT,
   assets_json        TEXT,
   categories_json    TEXT,
   lines_json         TEXT,
@@ -125,6 +126,7 @@ const ADDED_COLUMNS: [table: string, column: string, type: string][] = [
   ["entries", "loan_in", "REAL NOT NULL DEFAULT 0"],
   ["entries", "capital_in", "REAL NOT NULL DEFAULT 0"],
   ["entries", "dividends_in", "REAL NOT NULL DEFAULT 0"],
+  ["entries", "paid_from_main_json", "TEXT"],
 ];
 
 const PLAIN_HEADER = "SQLite format 3\0";

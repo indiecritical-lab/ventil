@@ -251,6 +251,8 @@ export interface ImportTotals {
    */
   mainToPockets: number | null;
   mainToPocketsCount: number;
+  /** URSSAF and tax debits paid straight from the main account (not from a pocket). Null when the main account is unknown. */
+  paidFromMain: { tva: number; urssaf: number; isCfe: number } | null;
   /** Expense debits flagged as equipment: HT price and depreciation period. Part of `expenses`. */
   assets: { label: string; amountHt: number; years: number }[];
   /** Expenses HT per category (refunds subtract from theirs). Rows without a category count as "other". */
@@ -303,6 +305,9 @@ export function totals(txs: BankTx[], choices: Record<string, RowChoice>, classe
     otherN: 0,
     moves: 0,
     movesN: 0,
+    mainTva: 0,
+    mainUrssaf: 0,
+    mainIsCfe: 0,
   };
   const mainOf = mainAccountTest(txs);
   const assets: ImportTotals["assets"] = [];
@@ -335,7 +340,12 @@ export function totals(txs: BankTx[], choices: Record<string, RowChoice>, classe
       if (mainOf && mainOf(tx)) {
         let moved: number | null = null;
         if (kind === "internal") moved = tx.side === "debit" ? ttc : -ttc;
-        else if ((kind === "tax" || kind === "urssaf") && tx.side === "debit") moved = ttc;
+        else if ((kind === "tax" || kind === "urssaf") && tx.side === "debit") {
+          moved = ttc;
+          if (kind === "urssaf") c.mainUrssaf += ttc;
+          else if (isTvaPayment(tx)) c.mainTva += ttc;
+          else c.mainIsCfe += ttc;
+        }
         if (moved !== null) {
           c.moves += moved;
           c.movesN++;
@@ -393,6 +403,7 @@ export function totals(txs: BankTx[], choices: Record<string, RowChoice>, classe
     otherCount: c.otherN,
     mainToPockets: mainOf ? c.moves / 100 : null,
     mainToPocketsCount: c.movesN,
+    paidFromMain: mainOf ? { tva: c.mainTva / 100, urssaf: c.mainUrssaf / 100, isCfe: c.mainIsCfe / 100 } : null,
     assets,
     categories: Object.fromEntries(
       Object.entries(cats)
@@ -428,4 +439,20 @@ export function parisDate(iso: string): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }).format(
     new Date(iso),
   );
+}
+
+/**
+ * What the main account paid itself among the taxes and URSSAF a saved import filled, from its lines.
+ * For months imported before the import kept it. Undefined when nothing, or the main account is unknown.
+ */
+export function paidFromMainOfLines(lines: MonthLines): { tva?: number; urssaf?: number; isCfe?: number } | undefined {
+  const classes = Object.fromEntries(lines.txs.map((tx) => [tx.id, classify(tx)]));
+  const p = totals(lines.txs, lines.choices, classes).paidFromMain;
+  if (!p) return undefined;
+  const out = {
+    ...(lines.fill.taxes !== false && p.tva > 0 ? { tva: p.tva } : {}),
+    ...(lines.fill.taxes !== false && p.isCfe > 0 ? { isCfe: p.isCfe } : {}),
+    ...(lines.fill.urssaf !== false && p.urssaf > 0 ? { urssaf: p.urssaf } : {}),
+  };
+  return Object.keys(out).length ? out : undefined;
 }

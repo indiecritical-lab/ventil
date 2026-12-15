@@ -1,4 +1,4 @@
-import { mathSettings, DEFAULT_INPUT, type AmountBasis, type MonthInput, type Settings } from "@/lib/pockets";
+import { mathSettings, DEFAULT_INPUT, type AmountBasis, type MonthInput, type PocketAmounts, type Settings } from "@/lib/pockets";
 import type { Entry } from "@/lib/server/db";
 import type { MonthLines } from "@/lib/bank/transactions";
 import { labelKeys, sameCategories } from "@/lib/categories";
@@ -31,6 +31,8 @@ export interface MonthForm {
   dividendsIn: string;
   /** Real money sent from the main account to the pockets and taxes (bank import); "" when unknown. */
   mainToPockets?: string;
+  /** Part of the taxes and URSSAF paid that the main account paid itself (bank import); not typed. */
+  paidFromMain?: Partial<PocketAmounts> | null;
   /** Skip this month's URSSAF provision. */
   skipUrssaf: boolean;
   /** Skip this month's IS provision (caught up later). Missing in drafts kept before it existed. */
@@ -80,6 +82,7 @@ export function formFrom(
     capitalIn: optional(input.capitalIn),
     dividendsIn: optional(input.dividendsIn),
     mainToPockets: input.mainToPockets !== undefined ? String(input.mainToPockets) : "",
+    paidFromMain: input.paidFromMain ?? null,
     skipUrssaf: !!input.skipUrssaf,
     skipIs: !!input.skipIs,
     assets: (input.assets ?? []).map(assetToForm),
@@ -122,7 +125,25 @@ export function formWithImport(f: MonthForm, r: ImportResult, labels: Record<str
       dividendsIn: optional(r.other.dividends),
     }),
     mainToPockets: r.mainToPockets !== undefined ? String(r.mainToPockets) : "",
+    paidFromMain: importedPaidFromMain(f.paidFromMain, r),
   };
+}
+
+/** The import replaces the main account's part of each payment it fills; the others keep theirs. */
+function importedPaidFromMain(current: MonthForm["paidFromMain"], r: ImportResult): Partial<PocketAmounts> | null {
+  const next = { ...(current ?? {}) };
+  if (r.taxes) {
+    next.tva = r.paidFromMain?.tva ?? 0;
+    next.isCfe = r.paidFromMain?.isCfe ?? 0;
+  }
+  if (r.urssafDebitPaid !== undefined) next.urssaf = r.paidFromMain?.urssaf ?? 0;
+  return cleanPaidFromMain(next) ?? null;
+}
+
+/** Only the parts above zero, or undefined when none. */
+export function cleanPaidFromMain(p: Partial<PocketAmounts> | null | undefined): Partial<PocketAmounts> | undefined {
+  const out = Object.fromEntries(Object.entries(p ?? {}).filter(([, v]) => typeof v === "number" && v > 0)) as Partial<PocketAmounts>;
+  return Object.keys(out).length ? out : undefined;
 }
 
 const AMOUNT_FIELDS = [
@@ -176,6 +197,7 @@ export function readForm(form: MonthForm, year: number, month: number): ReadForm
     dividendsIn: parsed.dividendsIn ?? 0,
     // Not a typed field (it can be negative): the import writes it as a plain number.
     ...(form.mainToPockets && Number.isFinite(Number(form.mainToPockets)) ? { mainToPockets: Number(form.mainToPockets) } : {}),
+    ...(cleanPaidFromMain(form.paidFromMain) ? { paidFromMain: cleanPaidFromMain(form.paidFromMain) } : {}),
     ...(form.skipUrssaf ? { skipUrssaf: true } : {}),
     ...(form.skipIs ? { skipIs: true } : {}),
     ...(assets?.length ? { assets } : {}),
@@ -215,6 +237,7 @@ export function differsFromSaved(
     s.netRemuneration !== input.netRemuneration ||
     OPTIONAL_AMOUNTS.some((k) => (s[k] ?? 0) !== input[k]) ||
     s.mainToPockets !== input.mainToPockets ||
+    JSON.stringify(cleanPaidFromMain(s.paidFromMain) ?? {}) !== JSON.stringify(input.paidFromMain ?? {}) ||
     !!s.skipUrssaf !== form.skipUrssaf ||
     !!s.skipIs !== !!form.skipIs ||
     JSON.stringify(s.assets ?? []) !== JSON.stringify(input.assets ?? []) ||

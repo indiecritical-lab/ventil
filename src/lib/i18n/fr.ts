@@ -380,6 +380,7 @@ export const fr = {
   checkCurrentImport: "Importer les opérations du mois",
   checkCloseGap: (m: string) => `${m} n'est pas encore enregistré : l'attendu s'arrête au dernier mois enregistré.`,
   expectedSimulated: "À prévoir (simulation)",
+  paidFromMainNote: (x: string) => `${x} payés depuis le compte principal : pas retirés de cette poche.`,
   pocketTva: "TVA",
   pocketUrssaf: "URSSAF",
   pocketIsCfe: "IS & CFE",

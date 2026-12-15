@@ -20,6 +20,8 @@ Chaque mois peut enregistrer la **TVA payée** et l'**IS / CFE payés** (faculta
 
 `attendu = solde d'ouverture + virements de tous les mois enregistrés − paiements saisis (TVA payée, prélèvements URSSAF, IS/CFE payés)`.
 
+Un paiement que l'import bancaire a vu partir du compte principal (et non du sous-compte de la poche) n'est pas retiré de la poche : le mois garde cette part dans `paidFromMain` (colonne `paid_from_main_json`), et le contrôle l'indique sous l'attendu. Pour un brouillon importé avant cette règle, elle est relue dans ses lignes importées.
+
 Deux modes (choix gardé dans ce navigateur, `checkRows` dans `src/lib/planning/balances.ts`) :
 
 - **Début du mois** : les mois enregistrés avant le mois courant. C'est ce que chaque poche doit contenir au 1er du mois, au centime près une fois le mois dernier clos. Un mois courant enregistré en avance n'y compte pas.

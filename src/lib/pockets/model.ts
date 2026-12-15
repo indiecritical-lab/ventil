@@ -244,6 +244,11 @@ export interface MonthInput {
    */
   mainToPockets?: number;
   /**
+   * Part of `tvaPaid`, `urssafDebitPaid` and `isCfePaid` that left the main account rather than the
+   * pocket (read from the bank import). The pocket check does not take it out of the pocket.
+   */
+  paidFromMain?: Partial<PocketAmounts>;
+  /**
    * Transfer nothing to the URSSAF pocket this month. The contributions on the pay still lower the IS
    * base, and the minimum-contribution floor catches up in the following months.
    */

@@ -26,7 +26,7 @@ export interface ForecastEntry extends PlanEntry {
   spendable: number;
   revenue: { ht: number; ttc: number };
   expenses: { ht: number; ttc: number };
-  input: Pick<MonthInput, "assets">;
+  input: Pick<MonthInput, "assets" | "paidFromMain">;
 }
 
 export type ForecastBasis = "average" | "invoices";

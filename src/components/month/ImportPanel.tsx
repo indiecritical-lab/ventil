@@ -38,6 +38,8 @@ export interface ImportResult {
   other?: { in: number; out: number; loan: number; capital: number; dividends: number };
   /** What really left the main account for the pockets (and taxes it paid itself). */
   mainToPockets?: number;
+  /** Of the taxes and URSSAF filled, what the main account paid itself (not a pocket). */
+  paidFromMain?: { tva?: number; urssaf?: number; isCfe?: number };
   /** Equipment among the expenses; set whenever expenses are filled (empty = none). */
   assets?: FixedAsset[];
   /** Expenses HT per category; set whenever expenses are filled. */
@@ -227,6 +229,11 @@ export function ImportPanel({
         dividends: sum.dividendsIn,
       };
     if (fill.moves !== false && sum.mainToPockets !== null) r.mainToPockets = sum.mainToPockets;
+    if (sum.paidFromMain && (r.taxes || r.urssafDebitPaid !== undefined))
+      r.paidFromMain = {
+        ...(r.taxes ? { tva: sum.paidFromMain.tva, isCfe: sum.paidFromMain.isCfe } : {}),
+        ...(r.urssafDebitPaid !== undefined ? { urssaf: sum.paidFromMain.urssaf } : {}),
+      };
     onApply(r);
   }
 

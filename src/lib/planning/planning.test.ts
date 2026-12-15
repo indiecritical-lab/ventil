@@ -605,6 +605,22 @@ describe("pocket check of the current month", () => {
     expect(b.urssaf.expected).toBe(1575 * 3 - 900);
   });
 
+  it("leaves out of the pocket a tax the main account paid itself", () => {
+    const sim = cash(2026, 12, {
+      tvaPocket: 1795.03,
+      tvaPaid: 1795,
+      isCfePocket: 0,
+      isCfePaid: 1017,
+      input: { paidFromMain: { tva: 1795, isCfe: 2000 } },
+    });
+    const b = pocketBalances(checkRows(saved, { year: 2026, month: 12 }, "current", sim), { tva: 0, urssaf: 0, isCfe: 0 });
+    expect(b.tva).toEqual({ opening: 0, provisioned: 4995.03, paid: 0, expected: 4995.03, fromMain: 1795 });
+    // Never more than the payment itself.
+    expect(b.isCfe.fromMain).toBe(1017);
+    expect(b.isCfe.expected).toBe(1077.5);
+    expect(sumBalances([b.tva, b.isCfe]).fromMain).toBe(2812);
+  });
+
   it("current month with nothing known for it is the start of month", () => {
     expect(checkRows(saved, { year: 2026, month: 12 }, "current", null)).toEqual(
       checkRows(saved, { year: 2026, month: 12 }, "close", null),

@@ -29,6 +29,7 @@ import { readStoredJson, writeStored } from "@/lib/browser-store";
 import { addMonths, todayIso, type YearMonth } from "@/lib/months";
 import { useMonthDrafts } from "../month/useMonthDrafts";
 import { BLANK_INPUT, formFrom, readForm } from "../month/month-form";
+import { paidFromMainOfLines } from "@/lib/bank/transactions";
 
 interface QAccount {
   id: string;
@@ -91,11 +92,16 @@ export function PocketCheck({
     const draft = drafts.read(current.year, current.month);
     const saved = entries.find((e) => e.year === current.year && e.month === current.month);
     // A draft kept by an older version lacks the fields added since: they count as blank.
-    const input = draft
+    let input = draft
       ? readForm({ ...formFrom(BLANK_INPUT), ...draft.form }, current.year, current.month).input
       : saved
         ? saved.input
         : null;
+    // A draft kept before the import noted which taxes the main account paid: read it from its lines.
+    if (input && draft && draft.form.paidFromMain === undefined && draft.pendingLines) {
+      const fromMain = paidFromMainOfLines(draft.pendingLines);
+      if (fromMain) input = { ...input, paidFromMain: fromMain };
+    }
     setSim({ row: input ? simulateMonth(input, settings, entries) : null, source: draft ? "draft" : saved ? "saved" : null });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current, entries, settings]);
@@ -284,6 +290,7 @@ export function PocketCheck({
                 <p className="text-xs text-zinc-500">{simulating ? t.expectedSimulated : t.expected}</p>
                 <p className="text-xl font-semibold tabular-nums">{eur(b.expected)}</p>
                 <p className="text-xs text-zinc-400">{detail}</p>
+                {b.fromMain !== undefined && <p className="text-xs text-zinc-400">{t.paidFromMainNote(eur(b.fromMain))}</p>}
               </div>
               <div>
                 <p className="mb-1 text-xs text-zinc-500">{t.actual}</p>

@@ -366,6 +366,7 @@ export const en: Dict = {
   checkCurrentImport: "Import this month's transactions",
   checkCloseGap: (m: string) => `${m} is not saved yet: the expected balances stop at the last saved month.`,
   expectedSimulated: "To set aside (simulation)",
+  paidFromMainNote: (x: string) => `${x} paid from the main account: not taken out of this pocket.`,
   pocketTva: "TVA",
   pocketUrssaf: "URSSAF",
   pocketIsCfe: "IS & CFE",

@@ -670,7 +670,7 @@ export const fr = {
   linesNone: "Pas de lignes gardées pour ce mois (saisi à la main ou enregistré avant) : importez-le, appliquez, puis « Mettre à jour ».",
   linesReset: "Réinitialiser le mois",
   linesResetHelp:
-    "Vide les montants, catégories, immobilisations et lignes du mois dans le formulaire et ouvre un nouvel import. Rien n'est enregistré avant « Mettre à jour ».",
+    "Vide tous les champs du mois (montants, paiements, cases, catégories, immobilisations et lignes importées) et ouvre un nouvel import. Rien n'est enregistré tant que vous n'enregistrez pas le mois.",
   monthPdf: "Export PDF",
   fecAccountLength: "Longueur des comptes (FEC)",
   fecAccountLengthInfo:
@@ -698,7 +698,7 @@ export const fr = {
   companyError: "Enregistrement impossible.",
   monthPdfReceiptsHelp:
     "Ajoute à la fin du PDF les justificatifs des lignes importées (ceux de Qonto et ceux ajoutés à la main dans la revue des lignes), puis le relevé bancaire Qonto du mois une fois le mois terminé (téléchargés une fois depuis Qonto puis gardés à côté de la base).",
-  linesResetDone: "Mois vidé : importez puis appliquez, et cliquez sur « Mettre à jour » (ou changez de mois pour annuler).",
+  linesResetDone: "Mois vidé : importez puis appliquez (ou saisissez), puis enregistrez le mois.",
   linesPending: "Lignes modifiées : enregistrez le mois pour les garder.",
   catTitle: (y: number) => `Charges par catégorie ${y}`,
   catSubtitle: (x: string) => `${x} de charges HT enregistrées cette année.`,

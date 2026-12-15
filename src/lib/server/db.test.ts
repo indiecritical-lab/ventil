@@ -49,6 +49,13 @@ describe("entries", () => {
     expect(listEntries().find((e) => e.month === 5)!.input.mainToPockets).toBeUndefined();
   });
 
+  it("keeps the taxes the main account paid itself", () => {
+    upsertEntry({ year: 2026, month: 6, ...DEFAULT_INPUT, tvaPaid: 400, paidFromMain: { tva: 400 } });
+    expect(listEntries().find((e) => e.month === 6)!.input.paidFromMain).toEqual({ tva: 400 });
+    upsertEntry({ year: 2026, month: 7, ...DEFAULT_INPUT });
+    expect(listEntries().find((e) => e.month === 7)!.input.paidFromMain).toBeUndefined();
+  });
+
   it("chains the IS threshold across months and refreshes later months on edit", () => {
     const big = { ...DEFAULT_INPUT, revenue: 60_000 }; // IS base 42,925
     upsertEntry({ year: 2026, month: 1, ...big });

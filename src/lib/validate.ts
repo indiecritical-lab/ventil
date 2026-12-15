@@ -196,6 +196,15 @@ export function parseMonthInput(body: unknown): { input: MonthInput; note: strin
   if (b.skipIs !== undefined && b.skipIs !== null && typeof b.skipIs !== "boolean") return "skipIs must be true or false";
   const moves = b.mainToPockets ?? null;
   if (moves !== null && (!isNum(moves) || Math.abs(moves) > MAX)) return "mainToPockets must be an amount";
+  const fromMain: Record<string, number> = {};
+  if (b.paidFromMain !== undefined && b.paidFromMain !== null) {
+    if (typeof b.paidFromMain !== "object" || Array.isArray(b.paidFromMain)) return "paidFromMain must be an object";
+    for (const [k, v] of Object.entries(b.paidFromMain as Record<string, unknown>)) {
+      if (k !== "tva" && k !== "urssaf" && k !== "isCfe") return "paidFromMain keys are tva, urssaf and isCfe";
+      if (!isNum(v) || v < 0 || v > MAX) return "paidFromMain must hold positive amounts";
+      if (v > 0) fromMain[k] = round2(v);
+    }
+  }
   const expRate = b.expensesTvaRate ?? null;
   if (expRate !== null && (!isNum(expRate) || expRate < 0 || expRate > 1)) return "expensesTvaRate must be between 0 and 1";
   const assets: FixedAsset[] = [];
@@ -236,6 +245,7 @@ export function parseMonthInput(body: unknown): { input: MonthInput; note: strin
       capitalIn: (b.capitalIn ?? 0) as number,
       dividendsIn: (b.dividendsIn ?? 0) as number,
       ...(moves !== null ? { mainToPockets: round2(moves as number) } : {}),
+      ...(Object.keys(fromMain).length ? { paidFromMain: fromMain } : {}),
       ...(b.skipUrssaf === true ? { skipUrssaf: true } : {}),
       ...(b.skipIs === true ? { skipIs: true } : {}),
       ...(assets.length ? { assets } : {}),

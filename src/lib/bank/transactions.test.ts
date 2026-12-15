@@ -4,6 +4,7 @@ import {
   defaultVatRate,
   isCca,
   mainAccountTest,
+  paidFromMainOfLines,
   toApply,
   totals,
   type BankTx,
@@ -333,6 +334,34 @@ describe("Real moves of the main account", () => {
       tx({ id: "5", side: "debit", amount: 300, counterparty: "DGFIP", category: "TVA", account: "TVA", mainAccount: false }),
     ];
     expect(run(list)).toMatchObject({ mainToPockets: 530, mainToPocketsCount: 3 });
+  });
+
+  it("tells the taxes and URSSAF the main account paid itself from those paid out of a pocket", () => {
+    const list = [
+      tx({ id: "1", side: "debit", amount: 80, counterparty: "URSSAF", account: "Compte principal", mainAccount: true }),
+      tx({ id: "2", side: "debit", amount: 400, counterparty: "DGFIP", category: "TVA", account: "Compte principal", mainAccount: true }),
+      tx({ id: "3", side: "debit", amount: 300, counterparty: "DGFIP", category: "TVA", account: "TVA", mainAccount: false }),
+      tx({
+        id: "4",
+        side: "debit",
+        amount: 120,
+        counterparty: "DGFIP",
+        reference: "CFE 2026",
+        account: "Compte principal",
+        mainAccount: true,
+      }),
+    ];
+    const s = run(list);
+    expect(s).toMatchObject({ tvaPaid: 700, isCfePaid: 120, urssafPaid: 80 });
+    expect(s.paidFromMain).toEqual({ tva: 400, urssaf: 80, isCfe: 120 });
+    const lines = {
+      source: "api" as const,
+      importedAt: "2026-12-15T10:00:00Z",
+      txs: list,
+      choices: Object.fromEntries(list.map((t) => [t.id, exclude])),
+      fill: { taxes: true, urssaf: false },
+    };
+    expect(paidFromMainOfLines(lines)).toEqual({ tva: 400, isCfe: 120 });
   });
 
   it("treats a single-account file as the main account, and gives up when accounts can't be told apart", () => {

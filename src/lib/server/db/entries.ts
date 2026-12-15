@@ -9,6 +9,7 @@ import {
   type FixedAsset,
   type MonthInput,
   type MonthResult,
+  type PocketAmounts,
   type Settings,
 } from "../../pockets";
 import { cid } from "../scope";
@@ -53,6 +54,7 @@ interface EntryRow {
   skip_urssaf?: number;
   skip_is?: number;
   main_to_pockets?: number | null;
+  paid_from_main_json?: string | null;
   assets_json: string | null;
   categories_json: string | null;
   line_count?: number | null;
@@ -83,6 +85,7 @@ function rowInput(r: EntryRow): MonthInput {
     capitalIn: r.capital_in ?? 0,
     dividendsIn: r.dividends_in ?? 0,
     ...(r.main_to_pockets !== null && r.main_to_pockets !== undefined ? { mainToPockets: r.main_to_pockets } : {}),
+    ...(r.paid_from_main_json ? { paidFromMain: JSON.parse(r.paid_from_main_json) as Partial<PocketAmounts> } : {}),
     ...(r.skip_urssaf ? { skipUrssaf: true } : {}),
     ...(r.skip_is ? { skipIs: true } : {}),
     ...(r.assets_json ? { assets: JSON.parse(r.assets_json) as FixedAsset[] } : {}),
@@ -176,12 +179,12 @@ export function upsertEntry(input: MonthInput, opts: { note?: string | null; set
     d.prepare(
       `INSERT INTO entries (
          company_id, year, month, revenue, revenue_basis, expenses, expenses_basis, expenses_tva_rate,
-         net_remuneration, urssaf_debit_paid, tva_paid, is_cfe_paid, cca_in, cca_out, other_in, other_out, loan_in, capital_in, dividends_in, main_to_pockets, skip_urssaf, skip_is, assets_json, categories_json, note, settings_json,
+         net_remuneration, urssaf_debit_paid, tva_paid, is_cfe_paid, cca_in, cca_out, other_in, other_out, loan_in, capital_in, dividends_in, main_to_pockets, paid_from_main_json, skip_urssaf, skip_is, assets_json, categories_json, note, settings_json,
          revenue_ht, revenue_ttc, expenses_ht, expenses_ttc, tva_pocket, urssaf_pocket,
          is_base, is_amount, cfe_provision, is_cfe_pocket, spendable
        ) VALUES (
          @company, @year, @month, @revenue, @revenueBasis, @expenses, @expensesBasis, @expensesTvaRate,
-         @netRemuneration, @urssafDebitPaid, @tvaPaid, @isCfePaid, @ccaIn, @ccaOut, @otherIn, @otherOut, @loanIn, @capitalIn, @dividendsIn, @mainToPockets, @skipUrssaf, @skipIs, @assetsJson, @categoriesJson, @note, @settingsJson,
+         @netRemuneration, @urssafDebitPaid, @tvaPaid, @isCfePaid, @ccaIn, @ccaOut, @otherIn, @otherOut, @loanIn, @capitalIn, @dividendsIn, @mainToPockets, @paidFromMainJson, @skipUrssaf, @skipIs, @assetsJson, @categoriesJson, @note, @settingsJson,
          0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
        )
        ON CONFLICT(company_id, year, month) DO UPDATE SET
@@ -190,7 +193,7 @@ export function upsertEntry(input: MonthInput, opts: { note?: string | null; set
          expenses_tva_rate = excluded.expenses_tva_rate,
          net_remuneration = excluded.net_remuneration, urssaf_debit_paid = excluded.urssaf_debit_paid,
          tva_paid = excluded.tva_paid, is_cfe_paid = excluded.is_cfe_paid,
-         cca_in = excluded.cca_in, cca_out = excluded.cca_out, other_in = excluded.other_in, other_out = excluded.other_out, loan_in = excluded.loan_in, capital_in = excluded.capital_in, dividends_in = excluded.dividends_in, main_to_pockets = excluded.main_to_pockets, skip_urssaf = excluded.skip_urssaf, skip_is = excluded.skip_is, assets_json = excluded.assets_json,
+         cca_in = excluded.cca_in, cca_out = excluded.cca_out, other_in = excluded.other_in, other_out = excluded.other_out, loan_in = excluded.loan_in, capital_in = excluded.capital_in, dividends_in = excluded.dividends_in, main_to_pockets = excluded.main_to_pockets, paid_from_main_json = excluded.paid_from_main_json, skip_urssaf = excluded.skip_urssaf, skip_is = excluded.skip_is, assets_json = excluded.assets_json,
          categories_json = excluded.categories_json,
          note = excluded.note, settings_json = excluded.settings_json, updated_at = datetime('now')`,
     ).run({
@@ -214,6 +217,7 @@ export function upsertEntry(input: MonthInput, opts: { note?: string | null; set
       capitalIn: round2(input.capitalIn ?? 0),
       dividendsIn: round2(input.dividendsIn ?? 0),
       mainToPockets: input.mainToPockets === undefined ? null : round2(input.mainToPockets),
+      paidFromMainJson: input.paidFromMain && Object.keys(input.paidFromMain).length ? JSON.stringify(input.paidFromMain) : null,
       skipUrssaf: input.skipUrssaf ? 1 : 0,
       skipIs: input.skipIs ? 1 : 0,
       assetsJson: input.assets?.length ? JSON.stringify(input.assets) : null,

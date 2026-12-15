@@ -456,3 +456,34 @@ export function paidFromMainOfLines(lines: MonthLines): { tva?: number; urssaf?:
   };
   return Object.keys(out).length ? out : undefined;
 }
+
+/**
+ * Transfers between the user's own accounts that the bank did not flag: a line whose counterparty is the
+ * name of another imported account (a pocket named "URSSAF" or "TVA"), matched by a line of the same
+ * amount the other way on that account within three days. Both lines become `ownAccount`, so a transfer
+ * to the URSSAF pocket is not read as a URSSAF payment. Lines without such a match are left alone.
+ */
+export function markOwnTransfers(txs: BankTx[]): BankTx[] {
+  const accounts = new Map<string, string>();
+  for (const t of txs) if (t.account) accounts.set(norm(t.account).trim(), t.account);
+  if (accounts.size < 2) return txs;
+  const day = (d: string) => Date.parse(`${d}T00:00:00Z`) / 86_400_000;
+  const own = new Set<string>();
+  for (const a of txs) {
+    if (a.ownAccount || own.has(a.id) || !a.account) continue;
+    const other = accounts.get(norm(a.counterparty).trim());
+    if (!other || other === a.account) continue;
+    const b = txs.find(
+      (x) =>
+        x.account === other &&
+        x.side !== a.side &&
+        !own.has(x.id) &&
+        toCents(x.amount) === toCents(a.amount) &&
+        Math.abs(day(x.date) - day(a.date)) <= 3,
+    );
+    if (!b) continue;
+    own.add(a.id);
+    own.add(b.id);
+  }
+  return own.size ? txs.map((t) => (own.has(t.id) ? { ...t, ownAccount: true } : t)) : txs;
+}

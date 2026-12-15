@@ -4,6 +4,7 @@ import {
   defaultVatRate,
   isCca,
   mainAccountTest,
+  markOwnTransfers,
   paidFromMainOfLines,
   toApply,
   totals,
@@ -412,5 +413,39 @@ describe("dividends, loans and capital received", () => {
     expect(run(list, { r: { cash: "loan" } }).otherOut).toBe(400);
     // The user can move a line to another source.
     expect(run(list, { l: { cash: "other" } })).toMatchObject({ loanIn: 0, otherIn: 20_000 });
+  });
+});
+
+describe("markOwnTransfers", () => {
+  const main = (p: Partial<BankTx>) => tx({ account: "Compte principal", mainAccount: true, ...p });
+  const pocket = (p: Partial<BankTx>) => tx({ account: "URSSAF", mainAccount: false, ...p });
+
+  it("pairs a transfer to a pocket named URSSAF with its credit there, so it is not a URSSAF payment", () => {
+    const list = [
+      main({ id: "out", side: "debit", amount: 840, counterparty: "URSSAF", date: "2026-12-03", method: "transfer" }),
+      pocket({ id: "in", side: "credit", amount: 840, counterparty: "Compte principal", date: "2026-12-03", method: "transfer" }),
+    ];
+    const marked = markOwnTransfers(list);
+    expect(marked.map((t) => t.ownAccount)).toEqual([true, true]);
+    expect(classify(marked[0]).kind).toBe("internal");
+    expect(classify(list[0]).kind).toBe("urssaf");
+  });
+
+  it("leaves a real URSSAF debit alone when no pocket line matches it", () => {
+    const list = [
+      main({ id: "dd", side: "debit", amount: 610, counterparty: "URSSAF", date: "2026-12-05", method: "direct_debit" }),
+      pocket({ id: "in", side: "credit", amount: 300, counterparty: "Compte principal", date: "2026-12-05" }),
+    ];
+    expect(markOwnTransfers(list)).toBe(list);
+  });
+
+  it("needs the same amount within three days, and two accounts", () => {
+    const far = [
+      main({ id: "a", side: "debit", amount: 50, counterparty: "URSSAF", date: "2026-12-01" }),
+      pocket({ id: "b", side: "credit", amount: 50, counterparty: "Compte principal", date: "2026-12-09" }),
+    ];
+    expect(markOwnTransfers(far)).toBe(far);
+    const single = [tx({ id: "a", side: "debit", amount: 50, counterparty: "URSSAF" })];
+    expect(markOwnTransfers(single)).toBe(single);
   });
 });

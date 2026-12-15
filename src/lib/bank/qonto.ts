@@ -5,7 +5,7 @@
  */
 
 import { createHash } from "node:crypto";
-import { norm, parisDate, type BankTx } from "./transactions";
+import { markOwnTransfers, norm, parisDate, type BankTx } from "./transactions";
 import { cleanIban } from "./iban";
 import { qontoKeys } from "./qonto-keys";
 import { cid } from "../server/scope";
@@ -299,7 +299,7 @@ async function loadMonth(cfg: Config, year: number, month: number): Promise<Qont
     }
   }
   out.sort((a, b) => a.date.localeCompare(b.date));
-  return { accounts: accountList, transactions: out, files, refs, until };
+  return { accounts: accountList, transactions: markOwnTransfers(out), files, refs, until };
 }
 
 export interface QontoAccountBalance {

@@ -12,6 +12,9 @@ import {
   pocketBalances,
   pocketGap,
   reconciledOpening,
+  checkRows,
+  simulateMonth,
+  type CheckRow,
   type PlanRow,
 } from "./balances";
 import { deadlines, unsavedMonths, nextWorkday, secondWorkdayAfterMay1 } from "./deadlines";
@@ -575,5 +578,62 @@ describe("cash carried between months", () => {
   it("starts from 0 without a main account balance", () => {
     expect(cashCarry(rows, { amount: 0, month: "" }).get("2026-11")).toEqual({ opening: 350.5, closing: 300.5 });
     expect(cashOpeningFor(rows, undefined, 2026, 11)).toBe(350.5);
+  });
+});
+
+describe("pocket check of the current month", () => {
+  const cash = (year: number, month: number, p: Partial<CheckRow> = {}): CheckRow => ({
+    ...row(year, month),
+    spendable: 1000,
+    totalPockets: 3713.75,
+    ...p,
+  });
+  const saved = [cash(2026, 10), cash(2026, 11), cash(2026, 12)];
+
+  it("start of month counts the saved months before it, even when this month is saved early", () => {
+    const rows = checkRows(saved, { year: 2026, month: 12 }, "close", null);
+    expect(rows.map((r) => r.month)).toEqual([10, 11]);
+  });
+
+  it("current month adds the simulated month on top of the months before it", () => {
+    const sim = cash(2026, 12, { tvaPocket: 400, urssafDebitPaid: 900 });
+    const rows = checkRows(saved, { year: 2026, month: 12 }, "current", sim);
+    expect(rows).toHaveLength(3);
+    expect(rows[2]).toBe(sim);
+    const b = pocketBalances(rows, { tva: 0, urssaf: 0, isCfe: 0 });
+    expect(b.tva.expected).toBe(3600);
+    expect(b.urssaf.expected).toBe(1575 * 3 - 900);
+  });
+
+  it("current month with nothing known for it is the start of month", () => {
+    expect(checkRows(saved, { year: 2026, month: 12 }, "current", null)).toEqual(
+      checkRows(saved, { year: 2026, month: 12 }, "close", null),
+    );
+  });
+
+  it("simulates a partial month with the usual pocket math", () => {
+    const sim = simulateMonth(
+      {
+        year: 2026,
+        month: 12,
+        revenue: 6000,
+        revenueBasis: "TTC",
+        expenses: 1200,
+        expensesBasis: "TTC",
+        netRemuneration: 0,
+        urssafDebitPaid: 300,
+        mainToPockets: 250,
+      },
+      { ...DEFAULT_SETTINGS, urssafMinAnnual: 0, cfeMonthly: 0 },
+      [],
+    );
+    expect(sim.tvaPocket).toBe(800);
+    expect(sim.urssafPocket).toBe(0);
+    expect(sim.urssafDebitPaid).toBe(300);
+    expect(sim.isCfePocket).toBe(600);
+    expect(sim.input).toEqual({ mainToPockets: 250 });
+    const main = mainBalance([sim], { amount: 0, month: "2026-12" })!;
+    // The pockets not sent yet are still on the main account.
+    expect(main.expected).toBe(sim.spendable + sim.totalPockets! - 250);
   });
 });

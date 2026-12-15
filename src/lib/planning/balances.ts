@@ -1,6 +1,6 @@
 import { toCents, toEuros } from "../money";
 import { addMonths, byMonth, fromMonthIndex, isoMonthIndex, monthIndex, type YearMonth } from "../months";
-import { type HistoryRow, type PocketAmounts, type Settings } from "../pockets";
+import { computeMonthAfter, type EarlierMonth, type HistoryRow, type MonthInput, type PocketAmounts, type Settings } from "../pockets";
 
 /** What each pocket sub-account and the main account should hold after the saved months. */
 
@@ -249,4 +249,43 @@ export function cashOpeningFor(
   if (mainOpening?.month) return mainBalanceAtStart(rows, mainOpening, year, month);
   const before = rows.filter((r) => monthIndex(r.year, r.month) < monthIndex(year, month));
   return toEuros(before.reduce((s, r) => s + toCents(cashDelta(r)), 0));
+}
+
+/** A month as the pocket check counts it: its pocket transfers and payments, and its cash for the main account. */
+export type CheckRow = PlanRow & CashRow;
+
+/**
+ * The current month simulated from what is known of it so far (an unsaved draft or the saved month): the
+ * usual pocket split after the saved months before it. The month is not over, so the figures are partial.
+ */
+export function simulateMonth(input: MonthInput, settings: Settings, earlier: EarlierMonth[]): CheckRow {
+  const r = computeMonthAfter(input, settings, earlier);
+  return {
+    year: input.year,
+    month: input.month,
+    tvaPocket: r.tvaPocket,
+    urssafPocket: r.urssafPocket,
+    isCfePocket: r.isCfePocket,
+    urssafDebitPaid: r.urssafDebitPaid,
+    tvaPaid: r.tvaPaid,
+    isCfePaid: r.isCfePaid,
+    spendable: r.spendable,
+    totalPockets: r.totalPockets,
+    input: input.mainToPockets === undefined ? {} : { mainToPockets: input.mainToPockets },
+  };
+}
+
+/**
+ * Months the pocket check counts. "close": the saved months before `current` (what the pockets should
+ * hold on its 1st). "current": those, plus `current` itself as simulated (or nothing for it when null).
+ */
+export function checkRows<T extends CheckRow>(
+  rows: T[],
+  current: YearMonth,
+  mode: "close" | "current",
+  simulated: CheckRow | null,
+): CheckRow[] {
+  const cur = monthIndex(current.year, current.month);
+  const before: CheckRow[] = rows.filter((r) => monthIndex(r.year, r.month) < cur);
+  return mode === "current" && simulated ? [...before, simulated] : before;
 }

@@ -20,6 +20,11 @@ Chaque mois peut enregistrer la **TVA payée** et l'**IS / CFE payés** (faculta
 
 `attendu = solde d'ouverture + virements de tous les mois enregistrés − paiements saisis (TVA payée, prélèvements URSSAF, IS/CFE payés)`.
 
+Deux modes (choix gardé dans ce navigateur, `checkRows` dans `src/lib/planning/balances.ts`) :
+
+- **Début du mois** : les mois enregistrés avant le mois courant. C'est ce que chaque poche doit contenir au 1er du mois, au centime près une fois le mois dernier clos. Un mois courant enregistré en avance n'y compte pas.
+- **Mois en cours** : la même chose, plus le mois courant simulé (`simulateMonth`) à partir de ce qui est déjà importé ou saisi : le brouillon du mois dans ce navigateur, sinon le mois enregistré. Le calcul est celui de la page du mois ; le mois n'étant pas fini, les montants sont partiels. L'attendu devient « À prévoir » et « Aligner sur la banque » est masqué, car l'écart vient en général des virements du mois pas encore faits. Le compte principal compte aussi le mois simulé (avec les vrais virements lus par l'import quand il y en a).
+
 Le solde réel est saisi (et gardé dans ce navigateur) ou lu chez Qonto (`GET /api/qonto/balances`, `/v2/organization`) une fois chaque poche reliée à un sous-compte. « Aligner sur la banque » déplace le solde d'ouverture de la poche pour que l'attendu égale le réel.
 
 ## Projection de fin d'année

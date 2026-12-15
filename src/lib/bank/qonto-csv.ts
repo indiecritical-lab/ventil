@@ -5,7 +5,7 @@
  */
 
 import { cleanIban } from "./iban";
-import { norm, parisDate, type BankTx } from "./transactions";
+import { markOwnTransfers, norm, parisDate, type BankTx } from "./transactions";
 
 /** Splits CSV text into rows. Handles quotes, escaped quotes, CRLF and a BOM. */
 function parseCsv(text: string, sep?: string): string[][] {
@@ -242,5 +242,5 @@ export function parseQontoCsv(text: string, year: number, month: number): CsvImp
 
   const columns: CsvImport["columns"] = {};
   for (const [f, i] of Object.entries(col)) columns[f as Field] = rows[0][i!];
-  return { transactions: out, outsideMonth, skipped, columns };
+  return { transactions: markOwnTransfers(out), outsideMonth, skipped, columns };
 }

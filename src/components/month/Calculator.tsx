@@ -363,6 +363,7 @@ export function Calculator({
                 count={lineCount}
                 pending={pendingLines}
                 saved={!!saved}
+                edited={touched}
                 error={linesError}
                 onImport={openImport}
                 onReview={openLines}

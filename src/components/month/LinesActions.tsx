@@ -12,6 +12,7 @@ export function LinesActions({
   count,
   pending,
   saved,
+  edited,
   error,
   onImport,
   onReview,
@@ -20,6 +21,8 @@ export function LinesActions({
   count: number;
   pending: MonthLines | null | undefined;
   saved: boolean;
+  /** The form holds unsaved edits (typed or imported): a month not saved yet can be emptied too. */
+  edited: boolean;
   error: boolean;
   onImport: () => void;
   onReview: () => void;
@@ -32,7 +35,7 @@ export function LinesActions({
         type="button"
         onClick={onImport}
         className={cx(
-          count || saved ? "mb-2" : "mb-5",
+          count || saved || edited ? "mb-2" : "mb-5",
           "flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-600 transition hover:border-emerald-500 hover:text-emerald-700 dark:border-zinc-700 dark:text-zinc-300 dark:hover:text-emerald-400",
         )}
       >
@@ -42,9 +45,9 @@ export function LinesActions({
         </svg>
         {t.importBtn}
       </button>
-      {saved && !count && (
+      {(saved || edited) && !count && (
         <p className="mb-5 text-center text-xs text-zinc-500">
-          {pending === null ? t.linesResetDone : t.linesNone}{" "}
+          {pending === null ? t.linesResetDone : saved ? t.linesNone : null}{" "}
           {pending !== null && (
             <button type="button" onClick={onReset} className={linkButtonClass}>
               {t.linesReset}
@@ -58,7 +61,7 @@ export function LinesActions({
             {t.linesReview(count)}
           </button>
           {pending && <span className="block text-amber-700 dark:text-amber-400">{t.linesPending}</span>}
-          {saved && (
+          {(saved || edited) && (
             <button
               type="button"
               onClick={onReset}

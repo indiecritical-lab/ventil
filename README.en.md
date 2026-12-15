@@ -72,7 +72,7 @@ Then open http://localhost:3000 and sign in.
 
 Each release is also published as a ready-made image for amd64 and arm64: `ghcr.io/indiecritical-lab/ventil:1`. To use it, replace the `build: .` and `pull_policy: build` lines of `docker-compose.yml` with `image: ghcr.io/indiecritical-lab/ventil:1`.
 
-All data lives in the `./data` folder: the `ventil.db` database, the daily copies in `backups/`, the Qonto receipts in `receipts/`, and `.ventil-key` if you did not set a key. That is the folder to back up.
+All data lives in the `./data` folder: the `ventil.db` database, the daily copies in `backups/`, the receipts (from Qonto and added by hand) in `receipts/`, and `.ventil-key` if you did not set a key. That is the folder to back up.
 
 To update:
 
@@ -137,6 +137,8 @@ Optional: without Qonto, you type the figures in by hand.
 - **CSV.** Make a *full data export* in Qonto and open the file from the import panel. It is read in the browser, not sent to the server.
 
 Ventil suggests a classification for each transaction (income, expense or excluded) and puts the ones to check at the top: transfers between your accounts, URSSAF and taxes, pay, loans, capital, refunds, missing VAT. Nothing is saved until you save the month.
+
+**Receipts added by hand.** A CSV brings no receipts from Qonto: in the line review (during the import, or later with "Review the N imported lines"), each line's *+ Add* button attaches an invoice or receipt (PDF, JPEG or PNG, 10 MB at most). They are kept in the data folder's `receipts/manual/` and go into the month PDF and ZIP like Qonto's.
 
 ## Security
 

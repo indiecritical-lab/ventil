@@ -24,6 +24,7 @@ import { formatDate } from "@/lib/date-format";
 import { Segmented } from "../ui";
 import { DEFAULT_FILL, ImportFill, type Fill } from "./ImportFill";
 import { TxList } from "./ImportTxList";
+import { useManualReceipts } from "./useManualReceipts";
 
 export interface ImportResult {
   revenue?: ApplyValues;
@@ -88,6 +89,7 @@ export function ImportPanel({
     saved ? { source: saved.source, importedAt: saved.importedAt } : null,
   );
   const [reviewing, setReviewing] = useState(!!saved);
+  const receipts = useManualReceipts(year, month);
 
   // Saved lines: restore the transactions, the choices made and the fields filled.
   useEffect(() => {
@@ -385,7 +387,7 @@ export function ImportPanel({
           {review.length > 0 && (
             <section>
               <h3 className="mb-2 text-sm font-semibold text-amber-700 dark:text-amber-400">{t.toReview(review.length)}</h3>
-              <TxList txs={review} classes={classes} choices={choices} setChoice={setChoice} legalForm={legalForm} />
+              <TxList txs={review} classes={classes} choices={choices} setChoice={setChoice} legalForm={legalForm} receipts={receipts} />
             </section>
           )}
           {fine.length > 0 && (
@@ -397,7 +399,9 @@ export function ImportPanel({
               >
                 {showFine ? "▾" : "▸"} {t.looksFine(fine.length)}
               </button>
-              {showFine && <TxList txs={fine} classes={classes} choices={choices} setChoice={setChoice} legalForm={legalForm} />}
+              {showFine && (
+                <TxList txs={fine} classes={classes} choices={choices} setChoice={setChoice} legalForm={legalForm} receipts={receipts} />
+              )}
             </section>
           )}
         </div>

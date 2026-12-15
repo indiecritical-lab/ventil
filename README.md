@@ -83,7 +83,7 @@ Ensuite, ouvrez http://localhost:3000 et connectez-vous.
 
 Chaque version est aussi publiée en image prête à l'emploi pour amd64 et arm64 : `ghcr.io/indiecritical-lab/ventil:1`. Pour l'utiliser, remplacez les lignes `build: .` et `pull_policy: build` de `docker-compose.yml` par `image: ghcr.io/indiecritical-lab/ventil:1`.
 
-Toutes les données sont dans le dossier `./data` : la base `ventil.db`, les copies quotidiennes dans `backups/`, les justificatifs Qonto dans `receipts/`, et `.ventil-key` si vous n'avez pas défini de clé. C'est ce dossier qu'il faut sauvegarder.
+Toutes les données sont dans le dossier `./data` : la base `ventil.db`, les copies quotidiennes dans `backups/`, les justificatifs (Qonto et ajoutés à la main) dans `receipts/`, et `.ventil-key` si vous n'avez pas défini de clé. C'est ce dossier qu'il faut sauvegarder.
 
 Pour mettre à jour :
 
@@ -148,6 +148,8 @@ Facultatif : sans Qonto, on saisit les chiffres à la main.
 - **CSV.** Faites un *Export complet des données* dans Qonto et ouvrez le fichier depuis le panneau d'import. Il est lu dans le navigateur, pas envoyé au serveur.
 
 Ventil propose un classement pour chaque transaction (recette, charge ou exclue) et met en haut celles à vérifier : virements entre vos comptes, URSSAF et impôts, rémunération, emprunts, capital, remboursements, TVA manquante. Rien n'est enregistré avant que vous n'enregistriez le mois.
+
+**Justificatifs ajoutés à la main.** Avec un CSV, Qonto ne fournit pas les justificatifs : dans la revue des lignes (pendant l'import ou plus tard avec « Revoir les N lignes importées »), le bouton *+ Ajouter* de chaque ligne joint une facture ou un reçu (PDF, JPEG ou PNG, 10 Mo maximum). Ils sont gardés dans `receipts/manual/` du dossier de données et ajoutés au PDF et au ZIP du mois comme ceux de Qonto.
 
 ## Sécurité
 

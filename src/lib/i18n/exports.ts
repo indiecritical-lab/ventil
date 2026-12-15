@@ -281,8 +281,8 @@ const monthlyFr = {
   notEmbeddable: (type: string) => `Non (${type || "format inconnu"}) : à joindre à part`,
   failed: "Téléchargement impossible",
   rSummary: (n: number, missing: number) =>
-    `Justificatifs Qonto : ${n} joint${n > 1 ? "s" : ""} en annexe${missing ? `, ${missing} manquant${missing > 1 ? "s" : ""}` : ""}.`,
-  rDisabled: "Justificatifs non joints : la clé API Qonto n'est pas configurée.",
+    `Justificatifs : ${n} joint${n > 1 ? "s" : ""} en annexe${missing ? `, ${missing} manquant${missing > 1 ? "s" : ""}` : ""}.`,
+  rDisabled: "Justificatifs non joints : la clé API Qonto n'est pas configurée et aucun justificatif n'a été ajouté à la main.",
   rError: "Justificatifs incomplets : Qonto n'a pas répondu, réessayez dans une minute.",
   sSummary: (n: number) =>
     `Relevé${n > 1 ? "s" : ""} bancaire${n > 1 ? "s" : ""} Qonto du mois joint${n > 1 ? "s" : ""} en annexe, après les justificatifs.`,
@@ -387,8 +387,8 @@ const monthlyEn: typeof monthlyFr = {
   embedded: "Yes, appended",
   notEmbeddable: (type: string) => `No (${type || "unknown format"}): send separately`,
   failed: "Could not download",
-  rSummary: (n: number, missing: number) => `Qonto receipts: ${n} appended${missing ? `, ${missing} missing` : ""}.`,
-  rDisabled: "Receipts not included: the Qonto API key is not configured.",
+  rSummary: (n: number, missing: number) => `Receipts: ${n} appended${missing ? `, ${missing} missing` : ""}.`,
+  rDisabled: "Receipts not included: the Qonto API key is not configured and no receipt was added by hand.",
   rError: "Receipts incomplete: Qonto did not answer, try again in a minute.",
   sSummary: (n: number) => `Qonto bank statement${n > 1 ? "s" : ""} of the month attached after the receipts.`,
   sDenied: "Bank statement not attached: the Qonto API key cannot read statements.",

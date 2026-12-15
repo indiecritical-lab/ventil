@@ -169,7 +169,7 @@ describe("receipts", () => {
       "Non (image/heic) : à joindre à part",
     ]);
     expect(f.appendix).toHaveLength(3);
-    expect(f.intro.at(-1)).toBe("Justificatifs Qonto : 3 joints en annexe, 1 manquant.");
+    expect(f.intro.at(-1)).toBe("Justificatifs : 3 joints en annexe, 1 manquant.");
 
     const plain = await PDFDocument.load(await monthlyPdf(e, lines, listEntries(), getSettings(), "fr"));
     const bytes = await monthlyPdf(e, lines, listEntries(), getSettings(), "fr", rec);

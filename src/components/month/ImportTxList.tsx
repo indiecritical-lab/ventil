@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import {
   cashDest,
   CASH_DEST_KINDS,
@@ -18,6 +19,7 @@ import { eur, pct } from "@/lib/format";
 import { useDateFormat, useT } from "../layout/LangProvider";
 import { formatDayMonth } from "@/lib/date-format";
 import { Segmented, cx } from "../ui";
+import type { ManualReceipts } from "./useManualReceipts";
 
 /** The imported lines, each with where it goes, its VAT rate, category, equipment and PCG account. */
 export function TxList({
@@ -26,12 +28,15 @@ export function TxList({
   choices,
   setChoice,
   legalForm,
+  receipts,
 }: {
   txs: BankTx[];
   classes: Record<string, Classification>;
   choices: Record<string, RowChoice>;
   setChoice: (id: string, patch: Partial<RowChoice>) => void;
   legalForm: LegalForm;
+  /** Receipts attached by hand, with their add and remove calls. */
+  receipts?: ManualReceipts;
 }) {
   const t = useT();
   const dateFormat = useDateFormat();
@@ -168,10 +173,72 @@ export function TxList({
                 )}
               </div>
             )}
+            {receipts && <LineReceipts tx={tx} receipts={receipts} />}
           </li>
         );
       })}
     </ul>
+  );
+}
+
+/** A line's receipts: Qonto's (count only) and the ones attached by hand, with a button to add more. */
+function LineReceipts({ tx, receipts }: { tx: BankTx; receipts: ManualReceipts }) {
+  const t = useT();
+  const input = useRef<HTMLInputElement>(null);
+  const own = receipts.files[tx.id] ?? [];
+  const qonto = tx.receipts?.length ?? 0;
+  const busy = !!receipts.busy[tx.id];
+  const problem = receipts.problems[tx.id];
+  return (
+    <div className="flex basis-full flex-wrap items-center gap-1.5 text-xs">
+      <span className="text-zinc-500">{t.receiptsLabel}</span>
+      {qonto > 0 && (
+        <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
+          {t.receiptQonto(qonto)}
+        </span>
+      )}
+      {own.map((f) => (
+        <span
+          key={f.id}
+          className="inline-flex max-w-60 items-center gap-1 rounded-full bg-emerald-50 py-0.5 pl-2 pr-1 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
+        >
+          <a href={receipts.href(f.id)} className="truncate hover:underline" title={f.name}>
+            {f.name}
+          </a>
+          <button
+            type="button"
+            onClick={() => receipts.remove(tx.id, f.id)}
+            aria-label={t.receiptRemove(f.name)}
+            title={t.receiptRemove(f.name)}
+            className="grid h-5 w-5 shrink-0 place-items-center rounded-full hover:bg-emerald-200 dark:hover:bg-emerald-900"
+          >
+            ×
+          </button>
+        </span>
+      ))}
+      <input
+        ref={input}
+        type="file"
+        multiple
+        accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png"
+        className="hidden"
+        onChange={(e) => {
+          const list = e.target.files;
+          if (list && list.length) void receipts.add(tx.id, Array.from(list));
+          e.target.value = "";
+        }}
+      />
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => input.current?.click()}
+        title={t.receiptAddHelp}
+        className="rounded-md border border-dashed border-zinc-300 px-2 py-0.5 text-zinc-600 hover:border-emerald-500 hover:text-emerald-700 disabled:opacity-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:text-emerald-400"
+      >
+        {busy ? t.receiptSending : t.receiptAdd}
+      </button>
+      {problem && <span className="text-red-600 dark:text-red-400">{t.receiptProblem[problem]}</span>}
+    </div>
   );
 }
 

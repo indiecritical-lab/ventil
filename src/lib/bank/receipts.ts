@@ -5,6 +5,7 @@ import { DATABASE_PATH } from "../server/db";
 import { FIRST_COMPANY, cid } from "../server/scope";
 import { QontoError, fetchMonth, fetchStatements, qontoEnabled, type QontoMonth, type QontoStatement } from "./qonto";
 import { toCents } from "../money";
+import { listManual, readManual } from "./manual-receipts";
 
 /**
  * Receipts (justificatifs) attached in Qonto to the month's transactions, for the monthly PDF. Each
@@ -13,7 +14,10 @@ import { toCents } from "../money";
  */
 
 const RECEIPTS_DIR = process.env.RECEIPTS_DIR || path.join(path.dirname(DATABASE_PATH), "receipts");
-const SAFE_ID = /^[A-Za-z0-9_-]{1,80}$/;
+export const SAFE_ID = /^[A-Za-z0-9_-]{1,80}$/;
+
+/** The current company's receipts folder: the first company uses RECEIPTS_DIR itself, the others a sub-folder each. */
+export const companyReceiptsDir = () => (cid() === FIRST_COMPANY ? RECEIPTS_DIR : path.join(RECEIPTS_DIR, `company-${cid()}`));
 const MAX_BYTES = 25 * 1024 * 1024;
 /** How long a month's "which receipts exist" answer is trusted before asking Qonto again. */
 const INDEX_TTL = 10 * 60_000;
@@ -110,8 +114,7 @@ export async function monthReceipts(
   lines: MonthLines,
   opts: { dir?: string; now?: number; load?: (y: number, m: number) => Promise<QontoMonth>; enabled?: boolean } = {},
 ): Promise<MonthReceipts> {
-  // The first company uses the folder itself, the others a sub-folder each.
-  const dir = opts.dir ?? (cid() === FIRST_COMPANY ? RECEIPTS_DIR : path.join(RECEIPTS_DIR, `company-${cid()}`));
+  const dir = opts.dir ?? companyReceiptsDir();
   const now = opts.now ?? Date.now();
   const enabled = opts.enabled ?? qontoEnabled();
   const load = opts.load ?? fetchMonth;
@@ -129,10 +132,15 @@ export async function monthReceipts(
 
   const notDownloaded = lines.txs.some((tx) => (known(tx) ?? []).some((id) => SAFE_ID.test(id) && !onDisk(id)));
 
+  // Receipts attached by hand (CSV imports, or a receipt Qonto doesn't have).
+  const manual = listManual(dir, year, month);
+  const hasManual = lines.txs.some((tx) => manual[tx.id]?.length);
+
   let problem: MonthReceipts["problem"] = null;
   let links: QontoMonth["files"] = {};
   if (!complete && (!fresh || notDownloaded)) {
-    if (!enabled) problem = "disabled";
+    // Without Qonto, hand-attached receipts still count: lines without one are just missing.
+    if (!enabled) problem = hasManual ? null : "disabled";
     else {
       try {
         const q = await load(year, month);
@@ -178,8 +186,13 @@ export async function monthReceipts(
         files.push({ id, name: meta.name, type: meta.type, bytes });
       } else failed++;
     }
-    const knownLine = known(tx) !== undefined;
-    byLine[tx.id] = { status: ids.length ? "attached" : lost ? "lost" : knownLine ? "missing" : "unknown", files, failed };
+    for (const m of manual[tx.id] ?? []) {
+      const kept = readManual(dir, year, month, m.id);
+      if (kept) files.push({ id: m.id, name: kept.meta.name, type: kept.meta.type, bytes: kept.bytes });
+      else failed++;
+    }
+    const knownLine = known(tx) !== undefined || (!enabled && hasManual);
+    byLine[tx.id] = { status: files.length || ids.length ? "attached" : lost ? "lost" : knownLine ? "missing" : "unknown", files, failed };
   }
   return { byLine, problem };
 }
@@ -210,7 +223,7 @@ export async function monthStatements(
   month: number,
   opts: { dir?: string; now?: Date; load?: (y: number, m: number) => Promise<QontoStatement[]>; enabled?: boolean } = {},
 ): Promise<MonthStatements> {
-  const base = opts.dir ?? (cid() === FIRST_COMPANY ? RECEIPTS_DIR : path.join(RECEIPTS_DIR, `company-${cid()}`));
+  const base = opts.dir ?? companyReceiptsDir();
   const dir = path.join(/*turbopackIgnore: true*/ base, "statements");
   const ym = `${year}-${String(month).padStart(2, "0")}`;
   // Statements exist once the month is over (Paris time).

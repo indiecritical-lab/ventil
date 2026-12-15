@@ -646,7 +646,7 @@ export const en: Dict = {
   linesNone: 'No lines kept for this month (typed by hand or saved before): import it, apply, then "Update".',
   linesReset: "Reset the month",
   linesResetHelp:
-    'Empties the month\'s amounts, categories, equipment and lines in the form and opens a new import. Nothing is saved before "Update".',
+    "Empties every field of the month (amounts, payments, boxes, categories, equipment and imported lines) and opens a new import. Nothing is saved until you save the month.",
   monthPdf: "Export PDF",
   fecAccountLength: "Account number length (FEC)",
   fecAccountLengthInfo:
@@ -674,7 +674,7 @@ export const en: Dict = {
   companyError: "Could not save.",
   monthPdfReceiptsHelp:
     "Appends the imported lines' receipts to the PDF (Qonto's and the ones added by hand in the line review), then Qonto's bank statement of the month once it is over (downloaded once from Qonto, then kept next to the database).",
-  linesResetDone: 'Month emptied: import and apply, then click "Update" (or switch month to cancel).',
+  linesResetDone: "Month emptied: import and apply (or type the figures), then save the month.",
   linesPending: "Lines changed: save the month to keep them.",
   catTitle: (y) => `Expenses by category ${y}`,
   catSubtitle: (x) => `${x} of expenses HT saved this year.`,

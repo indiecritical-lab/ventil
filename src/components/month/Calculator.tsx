@@ -282,12 +282,13 @@ export function Calculator({
   // A month that costs more than it brings in is only short if the treasury can't cover the gap.
   const cashEnd = cashAtMonthEnd(result, cash, input.mainToPockets);
   const headlineTone = headline >= 0 ? "ok" : cashEnd >= 0 && cash ? "fromCash" : "short";
-  const headlineValue = headlineTone === "short" && cash ? cashEnd : headline;
+  // From the treasury, the highlighted number is what is left at the end of the month.
+  const headlineValue = headlineTone === "ok" ? headline : cash ? cashEnd : headline;
   const headlineParts =
     headlineTone === "ok"
       ? t.flowHeadline(eur(collected), "")
       : headlineTone === "fromCash"
-        ? t.flowHeadlineFromCash(eur(collected), "", eur(cashEnd))
+        ? t.flowHeadlineFromCash(eur(collected), eur(Math.abs(headline)), "")
         : t.flowHeadlineShort(eur(collected), "");
 
   // Steps: where each stands, and the one shown (picked by hand, else the first not done).
@@ -339,15 +340,7 @@ export function Calculator({
           <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">{t.flowEyebrow(label)}</p>
           <h2 className="mt-1.5 max-w-3xl text-2xl font-medium tracking-tight text-balance sm:text-3xl">
             {headlineParts[0]}
-            <span
-              className={
-                headlineTone === "short"
-                  ? "text-red-600 dark:text-red-400"
-                  : headlineTone === "fromCash"
-                    ? "text-amber-600 dark:text-amber-400"
-                    : "text-emerald-700 dark:text-emerald-400"
-              }
-            >
+            <span className={headlineTone === "short" ? "text-red-600 dark:text-red-400" : "text-emerald-700 dark:text-emerald-400"}>
               <AnimatedNumber value={Math.abs(headlineValue)} format={eur} />
             </span>
             {headlineParts[2]}

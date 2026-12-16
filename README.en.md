@@ -161,7 +161,9 @@ If you find a vulnerability, report it privately with the *Report a vulnerabilit
 
 One copy a day in `backups/`: Ventil checks at start and then every hour, and writes it if missing (with `VACUUM INTO`, so encrypted with the same key). The Planning page shows the latest copy, with a *Back up now* button and a download link.
 
-To restore: stop the container, replace `ventil.db` with the copy (and delete `ventil.db-wal` and `ventil.db-shm` if they exist), then restart. You need the key the copy was made with.
+To restore: Planning › Backups and exports › **Restore a backup**, then pick the `.db` file. It works on a fresh install too (link under the empty history). Ventil checks the file, keeps a copy of the current database (`ventil-YYYY-MM-DD-avant-restauration-HHMMSS.db`), then replaces all data, every company included. If the copy comes from an install with another key, enter its `VENTIL_ENCRYPTION_KEY` (or its `SESSION_SECRET`, or the content of its `.ventil-key`): it also reads the Qonto API keys back. The file can be 10 MB at most. Receipts (`receipts/`) are not in the copy: copy that folder separately.
+
+By hand: stop the container, replace `ventil.db` with the copy (and delete `ventil.db-wal` and `ventil.db-shm` if they exist), then restart. You need the key the copy was made with.
 
 `GET /api/health` answers `{"ok":true}` without signing in; the Docker `HEALTHCHECK` uses it.
 

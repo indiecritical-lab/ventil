@@ -559,7 +559,7 @@ export const fr = {
   dataSubtitle: "Copie quotidienne de la base et dossier annuel pour l'expert-comptable.",
   backupTitle: "Sauvegarde automatique",
   backupInfo:
-    "Chaque jour, Ventil copie sa base (ventil.db) dans le dossier ci-dessous, à l'intérieur du dossier de données. Les copies les plus anciennes au-delà de la limite sont supprimées. Pour restaurer : arrêtez le conteneur, remplacez ventil.db par la copie voulue, redémarrez. Les copies sont chiffrées avec la même clé que la base (VENTIL_ENCRYPTION_KEY).",
+    "Chaque jour, Ventil copie sa base (ventil.db) dans le dossier ci-dessous, à l'intérieur du dossier de données. Les copies les plus anciennes au-delà de la limite sont supprimées. Les copies sont chiffrées avec la même clé que la base (VENTIL_ENCRYPTION_KEY) : téléchargez-les pour les garder hors du serveur, et rechargez-en une avec « Restaurer une sauvegarde ».",
   backupLast: (d: string) => `Dernière copie : ${d}`,
   backupNone: "Aucune copie pour l'instant.",
   backupCount: (n: number, keep: number) => `${n} copie(s) gardée(s) sur ${keep} maximum`,
@@ -570,6 +570,32 @@ export const fr = {
   backupDone: "Copie faite.",
   backupError: "La copie a échoué.",
   backupDownload: "Télécharger la dernière",
+  restoreTitle: "Restaurer une sauvegarde",
+  restoreInfo:
+    "Remplace toutes les données de Ventil, toutes sociétés comprises, par celles d'une copie (fichier ventil-….db téléchargé ici, même depuis une autre installation). Ventil vérifie d'abord le fichier, puis garde une copie de la base actuelle dans le dossier des sauvegardes. Les justificatifs (dossier receipts) ne sont pas dans la copie : copiez ce dossier à part.",
+  restoreChoose: "Choisir un fichier .db",
+  restoreKey: "Clé de l'ancienne installation (facultatif)",
+  restoreKeyHint:
+    "Seulement si la copie vient d'une installation avec une autre clé : sa VENTIL_ENCRYPTION_KEY (ou son SESSION_SECRET, ou le contenu de son fichier .ventil-key). Elle sert aussi à relire les clés API Qonto.",
+  restoreConfirm: "Remplacer toutes les données",
+  restoreCancel: "Annuler",
+  restoreRunning: "Restauration…",
+  restoreDone: (companies: number, months: number, invoices: number) =>
+    `Sauvegarde restaurée : ${companies} société${companies > 1 ? "s" : ""}, ${months} mois enregistré${months > 1 ? "s" : ""}, ${invoices} facture${invoices > 1 ? "s" : ""}.`,
+  restoreSnapshot: (name: string) => `Les données remplacées sont gardées dans ${name}.`,
+  restoreQonto: (n: number) =>
+    `Clés API Qonto illisibles pour ${n} société${n > 1 ? "s" : ""} (autre clé de chiffrement) : saisissez-les de nouveau dans les Paramètres.`,
+  restoreOpen: "Ouvrir les données restaurées",
+  restoreErrors: {
+    empty: "Le fichier est vide.",
+    too_large: "Fichier trop gros (10 Mo au plus).",
+    unreadable:
+      "Impossible de lire ce fichier : ce n'est pas une base Ventil, ou elle a été chiffrée avec une autre clé. Indiquez la clé de l'installation qui l'a faite.",
+    corrupt: "Ce fichier est endommagé : aucune donnée n'a été changée.",
+    not_ventil: "Ce fichier n'est pas une sauvegarde Ventil : aucune donnée n'a été changée.",
+    failed: "La restauration a échoué : aucune donnée n'a été changée.",
+  } as Record<string, string>,
+  emptyLogRestore: "Nouvelle installation ? Restaurer une sauvegarde",
   exportTitle: "Export expert-comptable",
   exportInfo:
     "Le dossier de l'année, en Excel (modifiable) ou en PDF (à envoyer tel quel) : synthèse, détail mois par mois, charges par catégorie, immobilisations et amortissements, compte courant d'associé, factures, paiements d'impôts, et les comptes du plan comptable des lignes bancaires importées (avec, dans l'Excel, chaque écriture). Les montants viennent des mois enregistrés.",

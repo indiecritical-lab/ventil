@@ -10,9 +10,12 @@ import { DATABASE_PATH, getDb } from "./db";
  */
 
 export const BACKUP_DIR = process.env.BACKUP_DIR || path.join(path.dirname(DATABASE_PATH), "backups");
-const NAME_RX = /^ventil-(\d{4}-\d{2}-\d{2})\.db$/;
+const NAME_RX = /^ventil-(\d{4}-\d{2}-\d{2})(?:-[a-z0-9-]+)?\.db$/;
 
-/** A backup file name as `backupNow` writes it (`ventil-YYYY-MM-DD.db`). */
+/**
+ * A backup file name as `backupNow` writes it (`ventil-YYYY-MM-DD.db`), or with a suffix, as the copy
+ * made before a restore (`ventil-YYYY-MM-DD-avant-restauration-HHMMSS.db`).
+ */
 export const isBackupName = (name: string) => NAME_RX.test(name);
 
 export function backupKeep(): number {
@@ -52,7 +55,7 @@ export function listBackups(dir = BACKUP_DIR): BackupFile[] {
       return { name, date: m[1], bytes: st.size, modified: st.mtime.toISOString() };
     })
     .filter((b): b is BackupFile => b !== null)
-    .sort((a, b) => b.date.localeCompare(a.date));
+    .sort((a, b) => b.date.localeCompare(a.date) || b.modified.localeCompare(a.modified));
 }
 
 /** Removes the oldest backups so that at most `keep` remain. Returns the removed names. */
@@ -77,12 +80,39 @@ export async function backupNow({
   const name = `ventil-${today}.db`;
   const dest = path.join(dir, name);
   if (!force && fs.existsSync(/*turbopackIgnore: true*/ dest)) return null;
-  // Write to a temporary name first so a crash never leaves a half-written file under the real name.
+  copyTo(dest);
+  prune(Math.max(keep, 1), dir);
+  const st = fs.statSync(/*turbopackIgnore: true*/ dest);
+  return { name, date: today, bytes: st.size, modified: st.mtime.toISOString() };
+}
+
+/** Writes `dest` from the open database, through a temporary name so a crash never leaves half a file. */
+function copyTo(dest: string) {
   const tmp = `${dest}.tmp`;
   fs.rmSync(/*turbopackIgnore: true*/ tmp, { force: true });
   getDb().prepare("VACUUM INTO ?").run(tmp);
   fs.renameSync(/*turbopackIgnore: true*/ tmp, dest);
-  prune(Math.max(keep, 1), dir);
+}
+
+/**
+ * Copy of the database as it is now, taken before a restore replaces it:
+ * `ventil-YYYY-MM-DD-avant-restauration-HHMMSS.db`, listed and downloadable with the daily ones.
+ */
+export function snapshotBeforeRestore({ dir = BACKUP_DIR, now = new Date() } = {}): BackupFile {
+  fs.mkdirSync(/*turbopackIgnore: true*/ dir, { recursive: true });
+  const today = parisToday(now);
+  const time = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/Paris",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  })
+    .format(now)
+    .replaceAll(":", "");
+  const name = `ventil-${today}-avant-restauration-${time}.db`;
+  const dest = path.join(dir, name);
+  copyTo(dest);
   const st = fs.statSync(/*turbopackIgnore: true*/ dest);
   return { name, date: today, bytes: st.size, modified: st.mtime.toISOString() };
 }

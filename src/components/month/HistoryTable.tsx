@@ -7,7 +7,7 @@ import type { Entry } from "@/lib/server/db";
 import { eur } from "@/lib/format";
 import { monthLabel } from "@/lib/i18n";
 import { useT } from "../layout/LangProvider";
-import { Card, cx } from "../ui";
+import { Card, cx, linkButtonClass } from "../ui";
 
 export function HistoryTable({
   entries,
@@ -193,7 +193,14 @@ export function HistoryTable({
       )}
 
       {entries.length === 0 ? (
-        <p className="border-t border-zinc-200 px-5 py-10 text-center text-sm text-zinc-500 dark:border-zinc-800">{t.emptyLog}</p>
+        <div className="space-y-2 border-t border-zinc-200 px-5 py-10 text-center text-sm text-zinc-500 dark:border-zinc-800">
+          <p>{t.emptyLog}</p>
+          <p>
+            <a href="/plan#backups" className={linkButtonClass}>
+              {t.emptyLogRestore}
+            </a>
+          </p>
+        </div>
       ) : (
         <>
           {/* Phones: one compact card per month instead of the wide table. */}

@@ -90,7 +90,7 @@ export function PlanView({
       {rise(<ProjectionCard entries={entries} settings={settings} invoices={invoices} today={today} />)}
       {rise(<CategoriesCard entries={entries} />)}
       {rise(<PaySimulator entries={entries} settings={settings} onSettings={updateSettings} />, "pay")}
-      {rise(<DataCard years={Array.from(new Set(entries.map((e) => e.year))).sort((a, b) => b - a)} />)}
+      {rise(<DataCard years={Array.from(new Set(entries.map((e) => e.year))).sort((a, b) => b - a)} />, "backups")}
       <SettingsPanel
         settings={settings}
         onChange={updateSettings}

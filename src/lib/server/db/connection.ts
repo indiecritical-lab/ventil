@@ -210,6 +210,13 @@ export function getDb(file: string = DATABASE_PATH): Database.Database {
     d = openEncrypted(file);
   }
   d.pragma("journal_mode = WAL");
+  migrate(d);
+  db = d;
+  return d;
+}
+
+/** Brings a database's schema up to date: missing tables and columns, and at least one company. */
+export function migrate(d: Database.Database) {
   d.exec(SCHEMA);
   for (const [table, column, type] of ADDED_COLUMNS) {
     const existing = (d.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).map((c) => c.name);
@@ -217,8 +224,34 @@ export function getDb(file: string = DATABASE_PATH): Database.Database {
   }
   // There is always at least one company.
   if (!d.prepare("SELECT 1 FROM companies LIMIT 1").get()) d.prepare("INSERT INTO companies (id, data) VALUES (1, '{}')").run();
-  db = d;
-  return d;
+}
+
+/**
+ * Opens a database file that may come from another install: plain SQLite, or encrypted with one of
+ * `passphrases` (SQLCipher, as `openEncrypted` writes it). Null when none of them reads it.
+ */
+export function openWith(file: string, passphrases: string[]): Database.Database | null {
+  if (isPlain(file)) {
+    const d = new Database(file);
+    try {
+      d.prepare("SELECT COUNT(*) FROM sqlite_master").get();
+      return d;
+    } catch {
+      d.close();
+      return null;
+    }
+  }
+  for (const key of passphrases) {
+    const d = new Database(file);
+    applyKey(d, key);
+    try {
+      d.prepare("SELECT COUNT(*) FROM sqlite_master").get();
+      return d;
+    } catch {
+      d.close();
+    }
+  }
+  return null;
 }
 
 /** Opens a backup copy (same keys as the database), read-only. */

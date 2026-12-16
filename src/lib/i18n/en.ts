@@ -540,7 +540,7 @@ export const en: Dict = {
   dataSubtitle: "Daily copy of the database and a yearly file for the accountant.",
   backupTitle: "Automatic backup",
   backupInfo:
-    "Every day Ventil copies its database (ventil.db) into the folder below, inside the data folder. The oldest copies beyond the limit are removed. To restore: stop the container, replace ventil.db with the copy you want, start it again. Copies are encrypted with the same key as the database (VENTIL_ENCRYPTION_KEY).",
+    "Every day Ventil copies its database (ventil.db) into the folder below, inside the data folder. The oldest copies beyond the limit are removed. Copies are encrypted with the same key as the database (VENTIL_ENCRYPTION_KEY): download them to keep them off the server, and load one back with “Restore a backup”.",
   backupLast: (d) => `Last copy: ${d}`,
   backupNone: "No copy yet.",
   backupCount: (n, keep) => `${n} cop${n === 1 ? "y" : "ies"} kept, ${keep} at most`,
@@ -551,6 +551,32 @@ export const en: Dict = {
   backupDone: "Copy done.",
   backupError: "The copy failed.",
   backupDownload: "Download the latest",
+  restoreTitle: "Restore a backup",
+  restoreInfo:
+    "Replaces all of Ventil's data, every company included, with a copy (a ventil-….db file downloaded here, even from another install). Ventil checks the file first, then keeps a copy of the current database in the backup folder. Receipts (the receipts folder) are not in the copy: copy that folder separately.",
+  restoreChoose: "Choose a .db file",
+  restoreKey: "Key of the previous install (optional)",
+  restoreKeyHint:
+    "Only when the copy comes from an install with another key: its VENTIL_ENCRYPTION_KEY (or its SESSION_SECRET, or the content of its .ventil-key file). It also reads the Qonto API keys back.",
+  restoreConfirm: "Replace all data",
+  restoreCancel: "Cancel",
+  restoreRunning: "Restoring…",
+  restoreDone: (companies, months, invoices) =>
+    `Backup restored: ${companies} compan${companies > 1 ? "ies" : "y"}, ${months} saved month${months > 1 ? "s" : ""}, ${invoices} invoice${invoices > 1 ? "s" : ""}.`,
+  restoreSnapshot: (name) => `The replaced data is kept in ${name}.`,
+  restoreQonto: (n) =>
+    `Qonto API keys unreadable for ${n} compan${n > 1 ? "ies" : "y"} (other encryption key): type them again in Settings.`,
+  restoreOpen: "Open the restored data",
+  restoreErrors: {
+    empty: "The file is empty.",
+    too_large: "File too large (10 MB at most).",
+    unreadable:
+      "This file cannot be read: it is not a Ventil database, or it was encrypted with another key. Enter the key of the install that made it.",
+    corrupt: "This file is damaged: no data was changed.",
+    not_ventil: "This file is not a Ventil backup: no data was changed.",
+    failed: "The restore failed: no data was changed.",
+  },
+  emptyLogRestore: "New install? Restore a backup",
   exportTitle: "Accountant export",
   exportInfo:
     "The year's file, as Excel (editable) or PDF (to send as is): summary, month by month detail, expenses by category, equipment and depreciation, shareholder current account, invoices, tax payments, and the chart of accounts totals of the imported bank lines (with every entry in the Excel file). Amounts come from the saved months.",

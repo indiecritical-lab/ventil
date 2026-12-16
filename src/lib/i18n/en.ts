@@ -299,6 +299,8 @@ export const en: Dict = {
   // Guided month flow
   flowEyebrow: (m: string) => `${m} · where the money goes`,
   flowHeadline: (collected: string, mine: string) => [`Of ${collected} collected, `, mine, " is really yours."] as [string, string, string],
+  flowHeadlineFromCash: (collected: string, gap: string, left: string) =>
+    [`Of ${collected} collected, `, gap, ` comes from the treasury: ${left} is left.`] as [string, string, string],
   flowHeadlineShort: (collected: string, gap: string) =>
     [`Of ${collected} collected, you are `, gap, " short of covering everything."] as [string, string, string],
   flowAria: "Where this month's money goes",

@@ -19,7 +19,7 @@ import { AnimatedNumber, Card, cx, numberToInput, primaryButtonClass, riseDelay 
 import { SettingsPanel } from "../settings/SettingsPanel";
 import { useSettingsAutosave } from "../settings/useSettingsAutosave";
 import { ReminderBanner } from "./ReminderBanner";
-import { CashCard, usePocketGroups } from "./PocketCards";
+import { CashCard, cashAtMonthEnd, usePocketGroups } from "./PocketCards";
 import { useMonthTransfers } from "./useMonthTransfers";
 import { FlowChart, monthFlow } from "./FlowChart";
 import { MonthSteps, type Step } from "./MonthSteps";
@@ -279,7 +279,16 @@ export function Calculator({
   const headline = result.spendable;
   // Everything that came in (clients, CCA, dividends, loan…), not what was taken from the cash.
   const collected = round2(flow.sources.filter((x) => x.key !== "fromCash").reduce((sum, x) => sum + x.amount, 0));
-  const headlineParts = headline < 0 ? t.flowHeadlineShort(eur(collected), "") : t.flowHeadline(eur(collected), "");
+  // A month that costs more than it brings in is only short if the treasury can't cover the gap.
+  const cashEnd = cashAtMonthEnd(result, cash, input.mainToPockets);
+  const headlineTone = headline >= 0 ? "ok" : cashEnd >= 0 && cash ? "fromCash" : "short";
+  const headlineValue = headlineTone === "short" && cash ? cashEnd : headline;
+  const headlineParts =
+    headlineTone === "ok"
+      ? t.flowHeadline(eur(collected), "")
+      : headlineTone === "fromCash"
+        ? t.flowHeadlineFromCash(eur(collected), "", eur(cashEnd))
+        : t.flowHeadlineShort(eur(collected), "");
 
   // Steps: where each stands, and the one shown (picked by hand, else the first not done).
   const todoGroups = groups.filter((g) => g.amount > 0);
@@ -330,8 +339,16 @@ export function Calculator({
           <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">{t.flowEyebrow(label)}</p>
           <h2 className="mt-1.5 max-w-3xl text-2xl font-medium tracking-tight text-balance sm:text-3xl">
             {headlineParts[0]}
-            <span className={headline < 0 ? "text-red-600 dark:text-red-400" : "text-emerald-700 dark:text-emerald-400"}>
-              <AnimatedNumber value={Math.abs(headline)} format={eur} />
+            <span
+              className={
+                headlineTone === "short"
+                  ? "text-red-600 dark:text-red-400"
+                  : headlineTone === "fromCash"
+                    ? "text-amber-600 dark:text-amber-400"
+                    : "text-emerald-700 dark:text-emerald-400"
+              }
+            >
+              <AnimatedNumber value={Math.abs(headlineValue)} format={eur} />
             </span>
             {headlineParts[2]}
           </h2>

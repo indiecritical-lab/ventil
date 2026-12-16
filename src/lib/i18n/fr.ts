@@ -310,6 +310,8 @@ export const fr = {
   flowEyebrow: (m: string) => `${m} · où va l'argent`,
   flowHeadline: (collected: string, mine: string) =>
     [`Sur ${collected} encaissés, `, mine, " sont vraiment à vous."] as [string, string, string],
+  flowHeadlineFromCash: (collected: string, gap: string, left: string) =>
+    [`Sur ${collected} encaissés, `, gap, ` sont pris sur la trésorerie : il reste ${left}.`] as [string, string, string],
   flowHeadlineShort: (collected: string, gap: string) =>
     [`Sur ${collected} encaissés, il manque `, gap, " pour tout couvrir."] as [string, string, string],
   flowAria: "Répartition de l'argent du mois",

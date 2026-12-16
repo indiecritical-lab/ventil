@@ -225,6 +225,17 @@ export function usePocketGroups(result: MonthResult, settings: Settings, year: n
 }
 
 /**
+ * Main account balance at the end of the month, pockets set aside: the start balance plus the month's
+ * result, following the real transfers to the pockets when they are known. Without a start balance, the
+ * month's result alone.
+ */
+export function cashAtMonthEnd(r: MonthResult, cash?: CashCarry | null, mainToPockets?: number): number {
+  if (!cash) return r.spendable;
+  const realMoves = mainToPockets !== undefined ? round2(r.totalPockets - mainToPockets) : 0;
+  return round2(cash.opening + r.spendable + realMoves);
+}
+
+/**
  * What is really left on the main account at the end of the month, pockets set aside, with how it is
  * reached. `narrow` stacks the two halves (side column).
  */
@@ -245,7 +256,7 @@ export function CashCard({
   const r = result;
   // With the real transfers known, the main account follows them instead of the planned provisions.
   const realMoves = cash && mainToPockets !== undefined ? round2(r.totalPockets - mainToPockets) : null;
-  const headline = cash ? round2(cash.opening + r.spendable + (realMoves ?? 0)) : r.spendable;
+  const headline = cashAtMonthEnd(r, cash, mainToPockets);
   const transferTotal = Math.max(0, r.tvaPocket) + r.urssafPocket + r.isCfePocket;
   return (
     <Card

@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLang, useT } from "../layout/LangProvider";
 import { Card, InfoTip } from "../ui";
 import { LOCALES } from "@/lib/i18n";
+import { kb } from "@/lib/i18n/helpers";
 
 interface BackupInfo {
   dir: string;
@@ -20,6 +21,17 @@ interface FecInfo {
   monthsWithoutLines: { year: number; month: number }[];
   fileName: string;
 }
+
+interface RestoreResult {
+  snapshot: { name: string };
+  companies: number;
+  months: number;
+  invoices: number;
+  qontoToRetype: number;
+}
+
+/** Largest backup sent (the server refuses more): see RESTORE_MAX_BYTES. */
+const RESTORE_MAX_BYTES = 10 * 1024 * 1024;
 
 const btn =
   "inline-flex items-center gap-2 rounded-xl border border-zinc-200 px-3 py-2 text-sm font-medium transition hover:bg-zinc-50 disabled:opacity-50 dark:border-zinc-700 dark:hover:bg-zinc-800";
@@ -102,6 +114,7 @@ export function DataCard({ years }: { years: number[] }) {
             {state === "done" && <span className="text-xs text-emerald-600 dark:text-emerald-400">{t.backupDone}</span>}
             {state === "error" && <span className="text-xs text-red-600">{t.backupError}</span>}
           </div>
+          <RestoreBackup />
         </div>
         <div className="space-y-3 bg-white px-5 py-4 dark:bg-zinc-900">
           <h3 className="text-sm font-semibold">{t.exportTitle}</h3>
@@ -163,5 +176,121 @@ export function DataCard({ years }: { years: number[] }) {
         </div>
       </div>
     </Card>
+  );
+}
+
+/** Loads a downloaded backup back, after a confirmation (it replaces every company's data). */
+function RestoreBackup() {
+  const t = useT();
+  const input = useRef<HTMLInputElement>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [key, setKey] = useState("");
+  const [state, setState] = useState<"idle" | "running" | "done">("idle");
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<RestoreResult | null>(null);
+
+  function pick(f: File | undefined) {
+    setResult(null);
+    setState("idle");
+    setError(f && f.size > RESTORE_MAX_BYTES ? t.restoreErrors.too_large : null);
+    setFile(f && f.size <= RESTORE_MAX_BYTES ? f : null);
+  }
+
+  function cancel() {
+    setFile(null);
+    setKey("");
+    setError(null);
+    if (input.current) input.current.value = "";
+  }
+
+  async function restore() {
+    if (!file) return;
+    setState("running");
+    setError(null);
+    try {
+      const headers: Record<string, string> = { "Content-Type": "application/octet-stream" };
+      if (key.trim()) headers["X-Ventil-Key"] = key.trim();
+      const res = await fetch("/api/backup/restore", { method: "POST", headers, body: file });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(t.restoreErrors[body.error as string] ?? t.restoreErrors.failed);
+        setState("idle");
+        return;
+      }
+      setResult(body as RestoreResult);
+      setState("done");
+      cancel();
+    } catch {
+      setError(t.restoreErrors.failed);
+      setState("idle");
+    }
+  }
+
+  return (
+    <div className="space-y-2 border-t border-zinc-100 pt-3 dark:border-zinc-800">
+      <h3 className="flex items-center gap-1.5 text-sm font-semibold">
+        {t.restoreTitle}
+        <InfoTip>{t.restoreInfo}</InfoTip>
+      </h3>
+      {result ? (
+        <div className="space-y-1 text-sm">
+          <p className="text-emerald-700 dark:text-emerald-400">{t.restoreDone(result.companies, result.months, result.invoices)}</p>
+          <p className="break-all text-xs text-zinc-500">{t.restoreSnapshot(result.snapshot.name)}</p>
+          {result.qontoToRetype > 0 && <p className="text-xs text-amber-700 dark:text-amber-400">{t.restoreQonto(result.qontoToRetype)}</p>}
+          {/* A full load, so every page reads the restored data. */}
+          <button type="button" onClick={() => window.location.assign("/")} className={btn}>
+            {t.restoreOpen}
+          </button>
+        </div>
+      ) : (
+        <>
+          <input
+            ref={input}
+            type="file"
+            accept=".db,.sqlite,.sqlite3,application/vnd.sqlite3,application/x-sqlite3"
+            className="sr-only"
+            id="restore-file"
+            onChange={(e) => pick(e.target.files?.[0])}
+          />
+          {!file ? (
+            <label htmlFor="restore-file" className={`${btn} cursor-pointer`}>
+              {t.restoreChoose}
+            </label>
+          ) : (
+            <div className="space-y-2">
+              <p className="break-all text-sm">
+                <code>{file.name}</code> <span className="text-xs text-zinc-500">({kb(file.size)})</span>
+              </p>
+              <label className="block space-y-1 text-xs text-zinc-500">
+                <span className="font-medium text-zinc-700 dark:text-zinc-300">{t.restoreKey}</span>
+                <input
+                  type="password"
+                  autoComplete="off"
+                  spellCheck={false}
+                  value={key}
+                  onChange={(e) => setKey(e.target.value)}
+                  className="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 font-mono text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
+                />
+                <span className="block">{t.restoreKeyHint}</span>
+              </label>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={restore}
+                  disabled={state === "running"}
+                  className={`${btn} border-red-300 text-red-700 hover:bg-red-50 dark:border-red-900 dark:text-red-400 dark:hover:bg-red-950`}
+                >
+                  {state === "running" ? t.restoreRunning : t.restoreConfirm}
+                </button>
+                <button type="button" onClick={cancel} disabled={state === "running"} className={btn}>
+                  {t.restoreCancel}
+                </button>
+              </div>
+            </div>
+          )}
+          {error && <p className="text-xs text-red-600">{error}</p>}
+        </>
+      )}
+    </div>
   );
 }

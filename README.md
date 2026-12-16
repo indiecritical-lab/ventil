@@ -172,7 +172,9 @@ Si vous trouvez une faille, signalez-la en privé avec le bouton *Report a vulne
 
 Une copie par jour dans `backups/` : Ventil vérifie au démarrage puis toutes les heures, et l'écrit si elle manque (avec `VACUUM INTO`, donc chiffrée avec la même clé). La page Planification montre la dernière copie, avec un bouton *Sauvegarder maintenant* et un lien de téléchargement.
 
-Pour restaurer : arrêtez le conteneur, remplacez `ventil.db` par la copie (et supprimez `ventil.db-wal` et `ventil.db-shm` s'ils existent), puis redémarrez. Il faut la clé avec laquelle la copie a été faite.
+Pour restaurer : Planification › Sauvegardes et exports › **Restaurer une sauvegarde**, puis choisissez le fichier `.db`. Cela marche aussi sur une nouvelle installation (lien sous l'historique vide). Ventil vérifie le fichier, garde une copie de la base actuelle (`ventil-AAAA-MM-JJ-avant-restauration-HHMMSS.db`) puis remplace toutes les données, toutes sociétés comprises. Si la copie vient d'une installation avec une autre clé, indiquez sa `VENTIL_ENCRYPTION_KEY` (ou son `SESSION_SECRET`, ou le contenu de son `.ventil-key`) : elle sert aussi à relire les clés API Qonto. Le fichier fait 10 Mo au plus. Les justificatifs (`receipts/`) ne sont pas dans la copie : copiez ce dossier à part.
+
+À la main : arrêtez le conteneur, remplacez `ventil.db` par la copie (et supprimez `ventil.db-wal` et `ventil.db-shm` s'ils existent), puis redémarrez. Il faut la clé avec laquelle la copie a été faite.
 
 `GET /api/health` répond `{"ok":true}` sans connexion ; le `HEALTHCHECK` Docker s'en sert.
 

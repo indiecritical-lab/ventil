@@ -74,7 +74,18 @@ export function derivedKey(purpose: string): Buffer {
  * Older ones open a file encrypted before VENTIL_ENCRYPTION_KEY was added; the file is then re-keyed.
  */
 export function databaseKeys(): string[] {
-  return keys(true).map((k) => Buffer.from(crypto.hkdfSync("sha256", k.key, "", "ventil database", 32)).toString("base64url"));
+  return keys(true).map(databasePassphrase);
+}
+
+const databasePassphrase = (k: Key) => Buffer.from(crypto.hkdfSync("sha256", k.key, "", "ventil database", 32)).toString("base64url");
+
+/**
+ * The database passphrase another install derived from `secret`: its VENTIL_ENCRYPTION_KEY,
+ * SESSION_SECRET or the content of its .ventil-key file (all three derive the same way). Used to read
+ * a backup made there.
+ */
+export function databaseKeyFromSecret(secret: string): string {
+  return databasePassphrase(derive(secret.trim(), "file"));
 }
 
 /** Where the key that encrypts new values comes from (for the settings and the health check). */
@@ -105,6 +116,23 @@ export function open(sealed: string): string {
   const d = crypto.createDecipheriv("aes-256-gcm", k.key, Buffer.from(iv, "base64url"));
   d.setAuthTag(Buffer.from(tag, "base64url"));
   return Buffer.concat([d.update(Buffer.from(ct, "base64url")), d.final()]).toString("utf8");
+}
+
+/**
+ * Re-seals with the current key a value sealed by another install whose secret is `secret` (see
+ * `databaseKeyFromSecret`). Null when that secret did not seal it.
+ */
+export function resealFromSecret(sealed: string, secret: string): string | null {
+  const [v, id, iv, tag, ct] = sealed.split(".");
+  const k = derive(secret.trim(), "file");
+  if (v !== "v1" || !ct || k.id !== id) return null;
+  try {
+    const d = crypto.createDecipheriv("aes-256-gcm", k.key, Buffer.from(iv, "base64url"));
+    d.setAuthTag(Buffer.from(tag, "base64url"));
+    return seal(Buffer.concat([d.update(Buffer.from(ct, "base64url")), d.final()]).toString("utf8"));
+  } catch {
+    return null;
+  }
 }
 
 /** True when `sealed` was encrypted with another key than the current one (re-seal it on the next save). */
